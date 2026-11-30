@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.27.0...one-piece-api-v0.28.0) (2026-11-30)
+
+
+### Features
+
+* **site:** devil fruits as Devil Fruit Encyclopedia pages ([cad787c](https://github.com/akanyane/one-piece-api/commit/cad787c846c174456d45eb818bdf7b2ada25b3bf))
+* **site:** devil fruits as Devil Fruit Encyclopedia pages ([973a5c9](https://github.com/akanyane/one-piece-api/commit/973a5c9aa09af6f451840da0f2e8accc09036ad9))
+
 ## [0.27.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.26.0...one-piece-api-v0.27.0) (2026-11-30)
 
 
