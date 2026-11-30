@@ -51,7 +51,11 @@ async function fetchIslands(
   { ok: true; data: ApiIslandRow[]; count: number | null } | { ok: false }
 > {
   try {
-    const { data, count } = await getIslands({ page, limit });
+    const { data, count } = await getIslands({
+      page,
+      limit,
+      imagesFirst: true,
+    });
     return { ok: true, data: data as ApiIslandRow[], count };
   } catch {
     return { ok: false };
@@ -173,11 +177,11 @@ export default async function IslandsPage({
                 })),
               }}
             />
-            <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
               {result.data.map((island, i) => (
                 <li key={island.id}>
                   <Reveal className="h-full" index={i}>
-                    <IslandCard island={island} />
+                    <IslandCard index={i} island={island} />
                   </Reveal>
                 </li>
               ))}

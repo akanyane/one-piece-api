@@ -451,7 +451,13 @@ export const getBountyById = unstable_cache(fetchBountyById, ["bounty-by-id"], {
   tags: ["bounties", "characters"],
 });
 
-export type GetShipsParams = { page: number; limit: number; q?: string };
+export type GetShipsParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  /** Site catalog only: rows with art first (the public API keeps newest-first). */
+  imagesFirst?: boolean;
+};
 
 async function fetchShips(params: GetShipsParams) {
   const page = clampPage(params.page);
@@ -460,11 +466,11 @@ async function fetchShips(params: GetShipsParams) {
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
   const build = (head = false) => {
-    let query = supabase
-      .from("ships")
-      .select("*", { count: "exact", head })
-      .order("created_at", { ascending: false })
-      .order("id", BY_ID);
+    let query = supabase.from("ships").select("*", { count: "exact", head });
+    if (params.imagesFirst) {
+      query = query.order("image_url", { ascending: true, nullsFirst: false });
+    }
+    query = query.order("created_at", { ascending: false }).order("id", BY_ID);
     if (params.q) query = query.or(nameFilter(params.q));
     return query;
   };
@@ -497,7 +503,13 @@ export const getShipById = unstable_cache(fetchShipById, ["ship-by-id"], {
   tags: ["ships"],
 });
 
-export type GetIslandsParams = { page: number; limit: number; q?: string };
+export type GetIslandsParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  /** Site catalog only: rows with art first (the public API keeps newest-first). */
+  imagesFirst?: boolean;
+};
 
 async function fetchIslands(params: GetIslandsParams) {
   const page = clampPage(params.page);
@@ -506,11 +518,11 @@ async function fetchIslands(params: GetIslandsParams) {
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
   const build = (head = false) => {
-    let query = supabase
-      .from("islands")
-      .select("*", { count: "exact", head })
-      .order("created_at", { ascending: false })
-      .order("id", BY_ID);
+    let query = supabase.from("islands").select("*", { count: "exact", head });
+    if (params.imagesFirst) {
+      query = query.order("image_url", { ascending: true, nullsFirst: false });
+    }
+    query = query.order("created_at", { ascending: false }).order("id", BY_ID);
     if (params.q) query = query.or(nameFilter(params.q));
     return query;
   };
