@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.29.0...one-piece-api-v0.30.0) (2026-11-30)
+
+
+### Features
+
+* add races ([55e95cf](https://github.com/akanyane/one-piece-api/commit/55e95cf56d0be65d5a1b6a1c33772df3d58254dc))
+* add races ([730b0f3](https://github.com/akanyane/one-piece-api/commit/730b0f34504036c6a877b2e395c489c26fe575dd))
+
 ## [0.29.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.28.0...one-piece-api-v0.29.0) (2026-11-30)
 
 
