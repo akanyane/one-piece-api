@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539)](https://www.onepieceapi.com/openapi.json)
 
-A free REST API for the **One Piece** manga and anime: characters, devil fruits, bounties, ships, islands and affiliations, plus every manga chapter and volume, anime episode, movie and story arc, with names in English, Japanese and romaji, plus images.
+A free REST API for the **One Piece** manga and anime: characters, devil fruits, bounties, ships, islands, affiliations and weapons, plus every manga chapter and volume, anime episode, movie and story arc, with names in English, Japanese and romaji, plus images.
 
 - **No API key, no sign-up.** Just send a `GET`.
 - **CORS enabled.** Call it straight from a browser app.
@@ -51,6 +51,7 @@ for fruit in fruits:
 | `GET` | [`/api/ships`](https://www.onepieceapi.com/api/ships) | Ships: type, status and affiliation |
 | `GET` | [`/api/islands`](https://www.onepieceapi.com/api/islands) | Islands and the sea they belong to |
 | `GET` | [`/api/affiliations`](https://www.onepieceapi.com/api/affiliations) | Crews and organizations, biggest first. `/api/affiliations/{id}` adds every `members` entry |
+| `GET` | [`/api/weapons`](https://www.onepieceapi.com/api/weapons) | Swords, polearms and guns, best grades first, with their `owners`. Filter by `category` or `grade` |
 | `GET` | [`/api/chapters`](https://www.onepieceapi.com/api/chapters) | Manga chapters in order, with title and release date |
 | `GET` | [`/api/volumes`](https://www.onepieceapi.com/api/volumes) | Manga volumes and the chapter range each one collects |
 | `GET` | [`/api/episodes`](https://www.onepieceapi.com/api/episodes) | Anime episodes in order, with title and air date |
@@ -175,7 +176,7 @@ Responses are cached for 60 seconds, but after a quiet period the first request 
 
 ```bash
 pnpm revalidate                    # every resource
-pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs
+pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs, weapons
 ```
 
 This calls `POST /internal/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` (it targets production unless `API_BASE_URL` is set). Each cache entry is tagged with every table it reads, so purging `devil-fruits` also refreshes the characters that embed them. The CDN can keep serving its copy for up to another 60 seconds.
@@ -191,6 +192,15 @@ pnpm sync:releases --dry-run           # fetch and report, write nothing
 ```
 
 It upserts on the official number, so re-running only adds new releases and refreshes changed titles. Upcoming entries (TBA titles, future dates) are skipped. With `REVALIDATE_SECRET` set it purges the cache for those resources at the end.
+
+### Syncing weapons
+
+```bash
+pnpm sync:weapons             # every {{Weapon Box}} article on the wiki, plus owners
+pnpm sync:weapons --dry-run   # fetch and report, write nothing
+```
+
+Weapons are upserted on their slug, and each weapon's owner links are rebuilt from the infobox `owner` chain ("Ryuma → Zoro"; the last step is the current owner). Owners that aren't characters in the database, like crews or countries, are listed and skipped.
 
 ## Tests
 

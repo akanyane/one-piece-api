@@ -81,6 +81,7 @@ const STAT_FOR_HREF: Record<string, keyof Stats> = {
   "/episodes": "episodes",
   "/movies": "movies",
   "/arcs": "arcs",
+  "/weapons": "weapons",
 };
 
 /**
@@ -223,8 +224,7 @@ export default async function Home() {
               className="mx-auto max-w-6xl px-4 md:px-8"
             >
               <Reveal>
-                {/* 11 resources: the last cell spans two columns so every row fills at 2, 4 and 6 columns. */}
-                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-4 lg:grid-cols-6 [&>div]:bg-card/90 [&>div:last-child]:col-span-2">
+                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-4 lg:grid-cols-6 [&>div]:bg-card/90 ">
                   {CATALOG_NAV.map(({ href, label, icon: Icon }) => (
                     <div
                       className="flex flex-col gap-1 p-5 backdrop-blur-md"

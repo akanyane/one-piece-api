@@ -24,6 +24,7 @@ const KNOWN_PATHS = new Set([
   "/api/episodes",
   "/api/movies",
   "/api/arcs",
+  "/api/weapons",
   "/openapi.json",
 ]);
 
@@ -122,6 +123,7 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
   "/api/episodes": ["page", "limit", "q", "arc"],
   "/api/movies": ["page", "limit", "q"],
   "/api/arcs": ["page", "limit", "q", "type"],
+  "/api/weapons": ["page", "limit", "q", "category", "grade"],
 };
 /** Accepted aliases of `q`; recorded under their own name to see how often they're used. */
 const SEARCH_ALIASES = ["search", "name"];

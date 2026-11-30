@@ -10,6 +10,7 @@ import {
   MapPin,
   Route,
   Sailboat,
+  Sword,
   Terminal,
   Tv,
   Users,
@@ -62,6 +63,12 @@ export const WORLD_NAV: NavItem[] = [
     label: "Affiliations",
     icon: Flag,
     blurb: "Crews, fleets and factions, ranked by member count.",
+  },
+  {
+    href: "/weapons",
+    label: "Weapons",
+    icon: Sword,
+    blurb: "Famous blades by grade, and who wields every weapon.",
   },
 ];
 

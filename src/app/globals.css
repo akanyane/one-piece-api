@@ -620,6 +620,56 @@
     color: #f3e7c9;
   }
 
+  /* Weapon: an origami (折紙), the appraisal certificate that travels with a
+     famous sword — washi paper, a red double rule and a hanko seal. */
+  .origami {
+    border-radius: 3px;
+    color: #1f1a16;
+    background:
+      radial-gradient(
+        ellipse at 12% 8%,
+        rgba(150, 110, 60, 0.12),
+        transparent 45%
+      ),
+      radial-gradient(
+        ellipse at 95% 100%,
+        rgba(150, 110, 60, 0.16),
+        transparent 50%
+      ),
+      repeating-linear-gradient(
+        97deg,
+        rgba(120, 90, 50, 0.035) 0 1px,
+        transparent 1px 7px
+      ),
+      linear-gradient(180deg, #faf5e9, #f0e6d0);
+    box-shadow:
+      inset 0 0 0 7px #faf5e9,
+      inset 0 0 0 8px rgba(163, 38, 29, 0.55),
+      inset 0 0 0 10px #faf5e9,
+      inset 0 0 0 11px rgba(163, 38, 29, 0.35),
+      0 16px 28px -14px rgba(0, 0, 0, 0.5);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .origami,
+  .group:focus-within .origami {
+    box-shadow:
+      inset 0 0 0 7px #faf5e9,
+      inset 0 0 0 8px rgba(163, 38, 29, 0.55),
+      inset 0 0 0 10px #faf5e9,
+      inset 0 0 0 11px rgba(163, 38, 29, 0.35),
+      0 28px 42px -18px rgba(0, 0, 0, 0.55);
+  }
+  .hanko {
+    color: #fbf0e4;
+    background: #b42a1f;
+    border-radius: 3px;
+    box-shadow:
+      inset 0 0 0 2px #fbf0e4,
+      inset 0 0 0 3.5px #b42a1f,
+      inset 0 0 6px rgba(0, 0, 0, 0.25);
+    mix-blend-mode: multiply;
+  }
+
   /* ---------- Motion primitives ---------- */
   .marquee-track {
     animation: marquee linear infinite;

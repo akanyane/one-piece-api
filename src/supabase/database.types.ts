@@ -255,6 +255,45 @@ export type Database = {
           },
         ]
       }
+      character_weapons: {
+        Row: {
+          character_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          weapon_id: string
+        }
+        Insert: {
+          character_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          weapon_id: string
+        }
+        Update: {
+          character_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          weapon_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "character_weapons_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "character_weapons_weapon_id_fkey"
+            columns: ["weapon_id"]
+            isOneToOne: false
+            referencedRelation: "weapons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       characters: {
         Row: {
           age: number | null
@@ -467,6 +506,49 @@ export type Database = {
           name?: Json
           number?: number
           release_date?: string | null
+        }
+        Relationships: []
+      }
+      weapons: {
+        Row: {
+          category: string
+          created_at: string
+          first_chapter: number | null
+          first_episode: number | null
+          grade: string | null
+          grade_rank: number
+          id: string
+          image_url: string | null
+          meaning: string | null
+          name: Json
+          slug: string
+          type: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          first_chapter?: number | null
+          first_episode?: number | null
+          grade?: string | null
+          id?: string
+          image_url?: string | null
+          meaning?: string | null
+          name: Json
+          slug: string
+          type?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          first_chapter?: number | null
+          first_episode?: number | null
+          grade?: string | null
+          id?: string
+          image_url?: string | null
+          meaning?: string | null
+          name?: Json
+          slug?: string
+          type?: string | null
         }
         Relationships: []
       }

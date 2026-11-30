@@ -18,6 +18,7 @@ const API_ROWS = ROWS.map((r) => ({
   ...r,
   devil_fruits: [],
   affiliations: [],
+  weapons: [],
 }));
 const TOTAL = 1431;
 

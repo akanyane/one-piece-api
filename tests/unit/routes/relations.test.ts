@@ -5,6 +5,8 @@ import { GET as getCharacter } from "@/app/api/characters/[id]/route";
 import { GET as listCharacters } from "@/app/api/characters/route";
 import { GET as getDevilFruit } from "@/app/api/devil-fruits/[id]/route";
 import { GET as listDevilFruits } from "@/app/api/devil-fruits/route";
+import { GET as getWeapon } from "@/app/api/weapons/[id]/route";
+import { GET as listWeapons } from "@/app/api/weapons/route";
 import { respond } from "../../helpers/supabase-mock";
 
 /** How junction-table embeds are flattened into relation arrays. */
@@ -23,6 +25,14 @@ const fruit = (id: string, en: string) => ({
 const aff = (id: string, en: string | null) => ({
   id,
   name: en === null ? null : { en, jp: null, romaji: null },
+});
+const weapon = (id: string, en: string) => ({
+  id,
+  name: { en, jp: null, romaji: null },
+  category: "blade",
+  type: "Katana",
+  grade: null,
+  image_url: null,
 });
 const person = (id: string, en: string, status = "Alive") => ({
   id,
@@ -48,6 +58,11 @@ const LINLIN = {
     { is_active: true, affiliations: aff("a0", null) },
     { is_active: true, affiliations: aff("a2", "Big Mom Pirates") },
   ],
+  character_weapons: [
+    { is_active: false, weapons: weapon("w2", "Zeus") },
+    { is_active: true, weapons: weapon("w1", "Napoleon") },
+    { is_active: true, weapons: null },
+  ],
 };
 
 const LINLIN_API = {
@@ -67,6 +82,10 @@ const LINLIN_API = {
     { ...aff("a3", "Four Emperors"), is_active: true },
     { ...aff("a9", "Rocks Pirates"), is_active: false },
   ],
+  weapons: [
+    { ...weapon("w1", "Napoleon"), is_active: true },
+    { ...weapon("w2", "Zeus"), is_active: false },
+  ],
 };
 
 describe("characters embed devil_fruits and affiliations", () => {
@@ -78,6 +97,7 @@ describe("characters embed devil_fruits and affiliations", () => {
     expect(body).toEqual(LINLIN_API);
     expect(body).not.toHaveProperty("character_devil_fruits");
     expect(body).not.toHaveProperty("character_affiliations");
+    expect(body).not.toHaveProperty("character_weapons");
   });
 
   it("GET /api/characters shapes every item the same way", async () => {
@@ -92,12 +112,59 @@ describe("characters embed devil_fruits and affiliations", () => {
         id: ID,
         character_devil_fruits: null,
         character_affiliations: null,
+        character_weapons: null,
       },
     }));
     const body = await (
       await getCharacter(url(`/api/characters/${ID}`), ctx)
     ).json();
-    expect(body).toEqual({ id: ID, devil_fruits: [], affiliations: [] });
+    expect(body).toEqual({
+      id: ID,
+      devil_fruits: [],
+      affiliations: [],
+      weapons: [],
+    });
+  });
+});
+
+describe("weapons embed owners", () => {
+  const ENMA = {
+    id: ID,
+    name: { en: "Enma" },
+    grade: "Great Grade",
+    grade_rank: 2,
+    character_weapons: [
+      {
+        is_active: false,
+        characters: person("c-oden", "Kouzuki Oden", "Deceased"),
+      },
+      { is_active: true, characters: person("c-zoro", "Roronoa Zoro") },
+      { is_active: false, characters: null },
+    ],
+  };
+  // grade_rank is a sort key only; it never reaches the response.
+  const ENMA_API = {
+    id: ID,
+    name: { en: "Enma" },
+    grade: "Great Grade",
+    owners: [
+      { ...person("c-zoro", "Roronoa Zoro"), is_active: true },
+      { ...person("c-oden", "Kouzuki Oden", "Deceased"), is_active: false },
+    ],
+  };
+
+  it("GET /api/weapons/{id}", async () => {
+    respond(() => ({ data: ENMA }));
+    expect(
+      await (await getWeapon(url(`/api/weapons/${ID}`), ctx)).json(),
+    ).toEqual(ENMA_API);
+  });
+
+  it("GET /api/weapons", async () => {
+    respond(() => ({ data: [ENMA], count: 1 }));
+    expect(await (await listWeapons(url("/api/weapons"))).json()).toEqual([
+      ENMA_API,
+    ]);
   });
 });
 

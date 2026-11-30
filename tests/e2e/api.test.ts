@@ -86,6 +86,12 @@ const RESOURCES = [
     matches: (i: Item, q: string) => nameMatches(i.name, q),
   },
   {
+    path: "/api/weapons",
+    schema: "Weapon",
+    hit: "kitetsu",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
+  {
     path: "/api/chapters",
     schema: "Chapter",
     hit: "dawn",
@@ -201,6 +207,7 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
         "openapi",
         "ships",
         "volumes",
+        "weapons",
       ]);
     });
   });
@@ -308,6 +315,46 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       const missing = await get(`/api/${resource}/999999`);
       expect(missing.res.status).toBe(404);
       expect(missing.body).toEqual({ error: "Not found" });
+    });
+  });
+
+  describe("weapons", () => {
+    it("lists graded blades first, best grade first", async () => {
+      const { body } = await get("/api/weapons?limit=100");
+      const order = [
+        "Supreme Grade",
+        "Great Grade",
+        "Skillful Grade",
+        "Grade",
+        null,
+      ];
+      const ranks = (body as Item[]).map((w) =>
+        order.indexOf(w.grade as string | null),
+      );
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    });
+
+    it("grade and category filters only return matching weapons", async () => {
+      const { body } = await get(
+        "/api/weapons?grade=supreme&category=blade&limit=100",
+      );
+      expect((body as Item[]).length).toBeGreaterThan(0);
+      for (const w of body as Item[]) {
+        expect(w.grade).toBe("Supreme Grade");
+        expect(w.category).toBe("blade");
+      }
+      expect((await get("/api/weapons?grade=legendary")).res.status).toBe(400);
+    });
+
+    it("owners and character weapons point both ways", async () => {
+      const { body } = await get("/api/weapons?q=enma");
+      const enma = (body as Item[])[0];
+      const current = (enma.owners as Item[]).find((o) => o.is_active);
+      expect(current).toBeDefined();
+      const character = (await get(`/api/characters/${current?.id}`))
+        .body as Item;
+      const link = (character.weapons as Item[]).find((w) => w.id === enma.id);
+      expect(link?.is_active).toBe(true);
     });
   });
 
