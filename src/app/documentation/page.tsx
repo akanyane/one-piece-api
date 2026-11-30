@@ -18,15 +18,19 @@ import {
   AFFILIATION_FIELDS,
   type ApiFieldRow,
   BOUNTY_FIELDS,
+  CHAPTER_FIELDS,
   CHARACTER_FIELDS,
   CHARACTER_RELATION_FIELDS,
   DEVIL_FRUIT_FIELDS,
   DEVIL_FRUIT_RELATION_FIELDS,
+  EPISODE_FIELDS,
   ISLAND_FIELDS,
   LINKED_AFFILIATION_FIELDS,
   LINKED_CHARACTER_FIELDS,
   LINKED_DEVIL_FRUIT_FIELDS,
+  MOVIE_FIELDS,
   SHIP_FIELDS,
+  VOLUME_FIELDS,
 } from "@/lib/api-fields";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +53,80 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
 };
+
+const RELEASE_DOCS = [
+  {
+    title: "Chapters",
+    description: "Every released manga chapter, in order.",
+    resource: "chapters",
+    noun: "chapter",
+    example: 1000,
+    fields: CHAPTER_FIELDS,
+  },
+  {
+    title: "Volumes",
+    description: "Manga volumes and the chapters each one collects.",
+    resource: "volumes",
+    noun: "volume",
+    example: 1,
+    fields: VOLUME_FIELDS,
+  },
+  {
+    title: "Episodes",
+    description: "Every aired anime episode, in order.",
+    resource: "episodes",
+    noun: "episode",
+    example: 1000,
+    fields: EPISODE_FIELDS,
+  },
+  {
+    title: "Movies",
+    description: "The theatrical films, numbered by release date.",
+    resource: "movies",
+    noun: "movie",
+    example: 15,
+    fields: MOVIE_FIELDS,
+  },
+];
+
+function ReleaseCard({
+  title,
+  description,
+  resource,
+  noun,
+  example,
+  fields,
+}: (typeof RELEASE_DOCS)[number]) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm text-muted-foreground">
+        <p>
+          <EndpointCode>{`GET /api/${resource}`}</EndpointCode>
+        </p>
+        <p>
+          <strong className="text-foreground">Query:</strong> pagination via{" "}
+          <EndpointCode>?page=</EndpointCode> /{" "}
+          <EndpointCode>?limit=</EndpointCode>, and{" "}
+          <EndpointCode>?q=</EndpointCode> to search the title (English,
+          Japanese or romaji). Sorted by <InlineCode>number</InlineCode>, lowest
+          first; the <InlineCode>last</InlineCode> link of the{" "}
+          <InlineCode>Link</InlineCode> header jumps to the newest.
+        </p>
+        <p>
+          <strong className="text-foreground">Detail:</strong>{" "}
+          <EndpointCode>{`GET /api/${resource}/${example}`}</EndpointCode>{" "}
+          returns {noun} {example} by its number; the UUID works too. Same
+          fields, or <InlineCode>404</InlineCode>.
+        </p>
+        <FieldTable rows={fields} />
+      </CardContent>
+    </Card>
+  );
+}
 
 function FieldTable({ rows }: { rows: ApiFieldRow[] }) {
   return (
@@ -296,6 +374,10 @@ export default function DocumentationPage() {
   "ships": "https://www.onepieceapi.com/api/ships",
   "islands": "https://www.onepieceapi.com/api/islands",
   "affiliations": "https://www.onepieceapi.com/api/affiliations",
+  "chapters": "https://www.onepieceapi.com/api/chapters",
+  "volumes": "https://www.onepieceapi.com/api/volumes",
+  "episodes": "https://www.onepieceapi.com/api/episodes",
+  "movies": "https://www.onepieceapi.com/api/movies",
   "openapi": "https://www.onepieceapi.com/openapi.json",
   "documentation": "https://www.onepieceapi.com/documentation"
 }`}
@@ -645,6 +727,10 @@ export default function DocumentationPage() {
             </div>
           </CardContent>
         </Card>
+
+        {RELEASE_DOCS.map((doc) => (
+          <ReleaseCard key={doc.resource} {...doc} />
+        ))}
       </main>
       <SiteFooter />
     </div>

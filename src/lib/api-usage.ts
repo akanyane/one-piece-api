@@ -18,8 +18,21 @@ const KNOWN_PATHS = new Set([
   "/api/ships",
   "/api/islands",
   "/api/affiliations",
+  "/api/chapters",
+  "/api/volumes",
+  "/api/episodes",
+  "/api/movies",
   "/openapi.json",
 ]);
+
+/** Resources whose detail route also takes the release number instead of the UUID. */
+const NUMBERED = new Set([
+  "/api/chapters",
+  "/api/volumes",
+  "/api/episodes",
+  "/api/movies",
+]);
+const RELEASE_NUMBER = /^[1-9]\d{0,5}$/;
 
 /**
  * Collapses ids into a template and buckets unknown paths, so scrapers probing
@@ -31,7 +44,11 @@ export function normalizeApiPath(pathname: string): string {
   // Detail routes: /api/{resource}/{id} → one template per resource.
   const detail = path.match(/^(\/api\/[a-z-]+)\/([^/]+)$/);
   if (detail && KNOWN_PATHS.has(detail[1])) {
-    return `${detail[1]}/${isUuid(detail[2]) ? "{id}" : "{invalid}"}`;
+    if (isUuid(detail[2])) return `${detail[1]}/{id}`;
+    if (NUMBERED.has(detail[1]) && RELEASE_NUMBER.test(detail[2])) {
+      return `${detail[1]}/{number}`;
+    }
+    return `${detail[1]}/{invalid}`;
   }
   return "other";
 }
@@ -98,6 +115,10 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
   "/api/ships": ["page", "limit", "q"],
   "/api/islands": ["page", "limit", "q"],
   "/api/affiliations": ["page", "limit", "q"],
+  "/api/chapters": ["page", "limit", "q"],
+  "/api/volumes": ["page", "limit", "q"],
+  "/api/episodes": ["page", "limit", "q"],
+  "/api/movies": ["page", "limit", "q"],
 };
 /** Accepted aliases of `q`; recorded under their own name to see how often they're used. */
 const SEARCH_ALIASES = ["search", "name"];
@@ -129,7 +150,8 @@ function limitBucket(raw: string): string {
  *
  * Detail calls record the requested `id` instead (from `pathname`), so the
  * most viewed items can be ranked. Only valid UUIDs: `path` is already
- * `{invalid}` for anything else, which keeps junk ids out.
+ * `{invalid}` for anything else, which keeps junk ids out. Release routes
+ * called by number (`/api/chapters/1000`) record `number` the same way.
  */
 export function trackedParams(
   path: string,
@@ -139,6 +161,13 @@ export function trackedParams(
   if (path.endsWith("/{id}")) {
     const id = pathname.replace(/\/+$/, "").split("/").pop()?.toLowerCase();
     return id && isUuid(id) ? [{ param: "id", value: id }] : [];
+  }
+  if (path.endsWith("/{number}")) {
+    // normalizeApiPath already checked the shape of the number.
+    const number = pathname.replace(/\/+$/, "").split("/").pop() ?? "";
+    return RELEASE_NUMBER.test(number)
+      ? [{ param: "number", value: number }]
+      : [];
   }
   const listParams = LIST_PARAMS[path];
   if (!listParams) return [];

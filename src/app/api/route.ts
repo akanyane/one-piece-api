@@ -9,6 +9,10 @@ export async function GET() {
     ships: `${SITE_URL}/api/ships`,
     islands: `${SITE_URL}/api/islands`,
     affiliations: `${SITE_URL}/api/affiliations`,
+    chapters: `${SITE_URL}/api/chapters`,
+    volumes: `${SITE_URL}/api/volumes`,
+    episodes: `${SITE_URL}/api/episodes`,
+    movies: `${SITE_URL}/api/movies`,
     openapi: `${SITE_URL}/openapi.json`,
     documentation: `${SITE_URL}/documentation`,
   });

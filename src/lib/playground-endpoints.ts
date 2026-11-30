@@ -3,12 +3,16 @@ import {
   AFFILIATION_FIELDS,
   type ApiFieldRow,
   BOUNTY_FIELDS,
+  CHAPTER_FIELDS,
   CHARACTER_FIELDS,
   CHARACTER_RELATION_FIELDS,
   DEVIL_FRUIT_FIELDS,
   DEVIL_FRUIT_RELATION_FIELDS,
+  EPISODE_FIELDS,
   ISLAND_FIELDS,
+  MOVIE_FIELDS,
   SHIP_FIELDS,
+  VOLUME_FIELDS,
 } from "@/lib/api-fields";
 
 export type PlaygroundParam = {
@@ -51,6 +55,18 @@ const INDEX_FIELDS: ApiFieldRow[] = [
     type: "string",
     notes: "URL of the affiliations collection",
   },
+  {
+    field: "chapters",
+    type: "string",
+    notes: "URL of the chapters collection",
+  },
+  { field: "volumes", type: "string", notes: "URL of the volumes collection" },
+  {
+    field: "episodes",
+    type: "string",
+    notes: "URL of the episodes collection",
+  },
+  { field: "movies", type: "string", notes: "URL of the movies collection" },
 ];
 
 const PAGINATION_PARAMS: PlaygroundParam[] = [
@@ -192,6 +208,73 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
     ],
     fields: [...AFFILIATION_FIELDS, ...AFFILIATION_DETAIL_FIELDS],
   },
+  {
+    id: "chapters",
+    label: "/api/chapters",
+    path: "/api/chapters",
+    title: "Chapters",
+    figure: "08",
+    description:
+      "Every released manga chapter in order, with its title and Jump release date.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "romance dawn", hint: "title search" },
+    ],
+    fields: CHAPTER_FIELDS,
+  },
+  {
+    id: "chapter",
+    label: "/api/chapters/{id}",
+    path: "/api/chapters/{id}",
+    title: "Chapter detail",
+    figure: "09",
+    description: "A single chapter by its number or UUID.",
+    params: [
+      { name: "id", placeholder: "1000, or a uuid", hint: "path param" },
+    ],
+    fields: CHAPTER_FIELDS,
+  },
+  {
+    id: "volumes",
+    label: "/api/volumes",
+    path: "/api/volumes",
+    title: "Volumes",
+    figure: "10",
+    description:
+      "Manga volumes in order, with the range of chapters each one collects.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "romance dawn", hint: "title search" },
+    ],
+    fields: VOLUME_FIELDS,
+  },
+  {
+    id: "episodes",
+    label: "/api/episodes",
+    path: "/api/episodes",
+    title: "Episodes",
+    figure: "11",
+    description:
+      "Every aired anime episode in order, with its title and original air date.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "luffy", hint: "title search" },
+    ],
+    fields: EPISODE_FIELDS,
+  },
+  {
+    id: "movies",
+    label: "/api/movies",
+    path: "/api/movies",
+    title: "Movies",
+    figure: "12",
+    description: "The theatrical films, numbered by release date.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "film", hint: "title search" },
+    ],
+    fields: MOVIE_FIELDS,
+  },
 ];
 
 export const PLAYGROUND_DEFAULT_VALUES: Record<
@@ -199,6 +282,7 @@ export const PLAYGROUND_DEFAULT_VALUES: Record<
   Record<string, string>
 > = {
   characters: { limit: "12" },
+  chapter: { id: "1000" },
 };
 
 export function endpointById(id: string): PlaygroundEndpoint {

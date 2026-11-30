@@ -95,13 +95,81 @@ function detailOperation(opts: {
   };
 }
 
+/** Chapters, volumes, episodes and movies: listed in release order, fetched by UUID or number. */
+function releaseOperations(opts: {
+  resource: string;
+  singular: string;
+  plural: string;
+  tag: string;
+  schema: string;
+  example: string;
+  exampleNumber: number;
+}) {
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return {
+    [`/api/${opts.resource}`]: listOperation({
+      operationId: `list${cap(opts.schema)}s`,
+      summary: `List ${opts.plural}`,
+      description: `${cap(opts.plural)} in release order (\`number\` ascending). Search titles with \`q\`.`,
+      tag: opts.tag,
+      schema: opts.schema,
+      extraParams: [
+        searchParam(
+          "Filter by English, Japanese or romaji title.",
+          opts.example,
+        ),
+      ],
+    }),
+    [`/api/${opts.resource}/{id}`]: {
+      get: {
+        operationId: `get${cap(opts.schema)}`,
+        summary: `Get a ${opts.singular}`,
+        description: `A single ${opts.singular} by UUID or by its number, e.g. \`/api/${opts.resource}/${opts.exampleNumber}\`. Same shape as a list item.`,
+        tags: [opts.tag],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: `UUID of the ${opts.singular}, or its number (a positive integer).`,
+            schema: {
+              oneOf: [
+                { type: "string", format: "uuid" },
+                { type: "string", pattern: "^[1-9][0-9]{0,5}$" },
+              ],
+            },
+            example: String(opts.exampleNumber),
+          },
+        ],
+        responses: {
+          "200": {
+            description: `The ${opts.singular}.`,
+            content: { "application/json": { schema: ref(opts.schema) } },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/ServerError" },
+        },
+      },
+    },
+  };
+}
+
+/** Columns every release schema shares. */
+const releaseBase = {
+  id: { type: "string", format: "uuid" },
+  created_at: { type: "string", format: "date-time" },
+  number: { type: "integer", minimum: 1 },
+  name: ref("LocalizedName"),
+};
+
 export const openApiSpec = {
   openapi: "3.1.0",
   info: {
     title: "One Piece API",
     version: "1.0.0",
     description:
-      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands and affiliations. No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
+      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, and the release catalog (manga chapters and volumes, anime episodes, movies). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
     license: {
       name: "MIT",
       url: "https://github.com/akanyane/one-piece-api/blob/main/LICENSE",
@@ -125,6 +193,10 @@ export const openApiSpec = {
     { name: "Ships", description: "Pirate, Marine and other vessels." },
     { name: "Islands", description: "Islands, kingdoms and locations." },
     { name: "Affiliations", description: "Crews and organizations." },
+    { name: "Chapters", description: "Manga chapters." },
+    { name: "Volumes", description: "Manga volumes (tankōbon)." },
+    { name: "Episodes", description: "Anime episodes." },
+    { name: "Movies", description: "Theatrical films." },
     { name: "Meta", description: "Discovery endpoints." },
   ],
   paths: {
@@ -312,6 +384,42 @@ export const openApiSpec = {
         "A single affiliation with its `memberCount` and every member (`members`).",
       tag: "Affiliations",
       schema: "AffiliationDetail",
+    }),
+    ...releaseOperations({
+      resource: "chapters",
+      singular: "chapter",
+      plural: "chapters",
+      tag: "Chapters",
+      schema: "Chapter",
+      example: "romance dawn",
+      exampleNumber: 1000,
+    }),
+    ...releaseOperations({
+      resource: "volumes",
+      singular: "volume",
+      plural: "volumes",
+      tag: "Volumes",
+      schema: "Volume",
+      example: "romance dawn",
+      exampleNumber: 1,
+    }),
+    ...releaseOperations({
+      resource: "episodes",
+      singular: "episode",
+      plural: "episodes",
+      tag: "Episodes",
+      schema: "Episode",
+      example: "luffy",
+      exampleNumber: 1000,
+    }),
+    ...releaseOperations({
+      resource: "movies",
+      singular: "movie",
+      plural: "movies",
+      tag: "Movies",
+      schema: "Movie",
+      example: "film red",
+      exampleNumber: 15,
     }),
   },
   components: {
@@ -597,6 +705,58 @@ export const openApiSpec = {
             type: "integer",
             description: "Number of characters linked to this affiliation.",
           },
+        },
+      },
+      Chapter: {
+        type: "object",
+        properties: {
+          ...releaseBase,
+          release_date: nullable("string", {
+            format: "date",
+            description: "Weekly Shōnen Jump release in Japan.",
+            example: "1997-07-19",
+          }),
+        },
+      },
+      Volume: {
+        type: "object",
+        properties: {
+          ...releaseBase,
+          chapter_start: nullable("integer", {
+            description: "First chapter collected in the volume.",
+            example: 1,
+          }),
+          chapter_end: nullable("integer", {
+            description: "Last chapter collected in the volume.",
+            example: 8,
+          }),
+          release_date: nullable("string", {
+            format: "date",
+            description: "Release in Japan.",
+            example: "1997-12-24",
+          }),
+        },
+      },
+      Episode: {
+        type: "object",
+        properties: {
+          ...releaseBase,
+          air_date: nullable("string", {
+            format: "date",
+            description: "Original broadcast in Japan.",
+            example: "1999-10-20",
+          }),
+        },
+      },
+      Movie: {
+        type: "object",
+        properties: {
+          ...releaseBase,
+          release_date: nullable("string", {
+            format: "date",
+            description: "Theatrical release in Japan.",
+            example: "2022-08-06",
+          }),
         },
       },
       AffiliationDetail: {

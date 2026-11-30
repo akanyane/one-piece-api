@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openApiSpec } from "@/lib/openapi";
+import { cardsFor } from "@/lib/playground-cards";
 import {
   buildRequestUrl,
   endpointById,
@@ -57,5 +58,44 @@ describe("buildRequestUrl", () => {
     expect(buildRequestUrl("", ships, { limit: "5" })).toBe(
       "/api/ships?limit=5",
     );
+  });
+});
+
+describe("release endpoints in the playground", () => {
+  it("builds a chapter detail URL from its number", () => {
+    expect(buildRequestUrl(BASE, endpointById("chapter"), { id: "1000" })).toBe(
+      `${BASE}/api/chapters/1000`,
+    );
+  });
+
+  it("shows the date as subtitle and the number (and chapter range) as badges", () => {
+    const [volume] = cardsFor("volumes", [
+      {
+        id: "v1",
+        number: 1,
+        name: { en: "Romance Dawn" },
+        chapter_start: 1,
+        chapter_end: 8,
+        release_date: "1997-12-24",
+      },
+    ]);
+    expect(volume.title).toBe("Romance Dawn");
+    expect(volume.subtitle).toBe("1997-12-24");
+    expect(volume.badges.map((b) => b.text)).toEqual([
+      "#1",
+      "ch. 1–8",
+      "id v1",
+    ]);
+
+    const [episode] = cardsFor("episodes", [
+      {
+        id: "e1",
+        number: 1,
+        name: { en: "I'm Luffy!" },
+        air_date: "1999-10-20",
+      },
+    ]);
+    expect(episode.subtitle).toBe("1999-10-20");
+    expect(episode.badges.map((b) => b.text)).toEqual(["#1", "id e1"]);
   });
 });

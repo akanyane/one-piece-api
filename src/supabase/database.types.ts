@@ -94,6 +94,30 @@ export type Database = {
           },
         ]
       }
+      chapters: {
+        Row: {
+          created_at: string
+          id: string
+          name: Json
+          number: number
+          release_date: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: Json
+          number: number
+          release_date?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: Json
+          number?: number
+          release_date?: string | null
+        }
+        Relationships: []
+      }
       character_affiliations: {
         Row: {
           affiliation_id: string | null
@@ -241,6 +265,30 @@ export type Database = {
         }
         Relationships: []
       }
+      episodes: {
+        Row: {
+          air_date: string | null
+          created_at: string
+          id: string
+          name: Json
+          number: number
+        }
+        Insert: {
+          air_date?: string | null
+          created_at?: string
+          id?: string
+          name: Json
+          number: number
+        }
+        Update: {
+          air_date?: string | null
+          created_at?: string
+          id?: string
+          name?: Json
+          number?: number
+        }
+        Relationships: []
+      }
       islands: {
         Row: {
           created_at: string
@@ -265,6 +313,30 @@ export type Database = {
           image_url?: string | null
           name?: Json | null
           sea?: string | null
+        }
+        Relationships: []
+      }
+      movies: {
+        Row: {
+          created_at: string
+          id: string
+          name: Json
+          number: number
+          release_date: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: Json
+          number: number
+          release_date?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: Json
+          number?: number
+          release_date?: string | null
         }
         Relationships: []
       }
@@ -295,6 +367,36 @@ export type Database = {
           name?: Json | null
           status?: string
           type?: string | null
+        }
+        Relationships: []
+      }
+      volumes: {
+        Row: {
+          chapter_end: number | null
+          chapter_start: number | null
+          created_at: string
+          id: string
+          name: Json
+          number: number
+          release_date: string | null
+        }
+        Insert: {
+          chapter_end?: number | null
+          chapter_start?: number | null
+          created_at?: string
+          id?: string
+          name: Json
+          number: number
+          release_date?: string | null
+        }
+        Update: {
+          chapter_end?: number | null
+          chapter_start?: number | null
+          created_at?: string
+          id?: string
+          name?: Json
+          number?: number
+          release_date?: string | null
         }
         Relationships: []
       }

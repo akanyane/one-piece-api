@@ -27,6 +27,7 @@
     "test:coverage": "vitest run --project unit --coverage",
     "test:e2e": "vitest run --project e2e",
     "revalidate": "node --env-file-if-exists=.env scripts/revalidate.mjs",
+    "sync:releases": "node --env-file-if-exists=.env scripts/sync-releases.mjs",
     "prepare": "husky"
   },
   "dependencies": {
