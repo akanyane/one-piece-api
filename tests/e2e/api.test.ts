@@ -206,6 +206,7 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
         "islands",
         "movies",
         "openapi",
+        "races",
         "ships",
         "volumes",
         "weapons",
@@ -355,6 +356,24 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
           arc.chapter_end as number,
         );
       }
+    });
+  });
+
+  describe("races", () => {
+    it("are sorted by member count and ?race= matches memberCount", async () => {
+      const { body } = await get("/api/races?limit=100");
+      const races = body as Item[];
+      const counts = races.map((r) => r.memberCount as number);
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+      const fish = (await get("/api/races/fish-men")).body as Item;
+      const members = await get("/api/characters?race=fish-men&limit=100");
+      expect(Number(members.res.headers.get("x-total-count"))).toBe(
+        fish.memberCount,
+      );
+      for (const c of members.body as Item[]) {
+        expect((c.races as Item[]).map((r) => r.slug)).toContain("fish-men");
+      }
+      expect((await get("/api/races?kind=magic")).res.status).toBe(400);
     });
   });
 

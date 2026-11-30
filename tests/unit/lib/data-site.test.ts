@@ -12,6 +12,7 @@ import {
   getDevilFruits,
   getIslands,
   getMostWanted,
+  getRaceGuide,
   getRelatedFruits,
   getReleases,
   getShips,
@@ -63,6 +64,64 @@ describe("getDevilFruits (site catalog)", () => {
       ["id", { ascending: true }],
     ]);
     expect(data).toEqual([{ id: "f1", users: [] }]);
+  });
+});
+
+describe("getRaceGuide (site)", () => {
+  it("embeds up to four members with a portrait and sorts by member count", async () => {
+    respond(() => ({
+      data: [
+        {
+          id: "r2",
+          name: { en: "Oni" },
+          character_races: null,
+          specimens: null,
+        },
+        {
+          id: "r1",
+          name: { en: "Fish-Men" },
+          character_races: [{ count: 44 }],
+          specimens: [
+            {
+              characters: {
+                id: "c1",
+                name: { en: "Arlong" },
+                image_url: "a.webp",
+              },
+            },
+            { characters: null },
+          ],
+        },
+        {
+          id: "r3",
+          name: { en: "Dwarves" },
+          character_races: [{ count: 44 }],
+          specimens: [],
+        },
+      ],
+    }));
+    const races = await getRaceGuide();
+    expect(recorded[0].table).toBe("races");
+    expect(calls(recorded[0], "not")).toEqual([
+      ["specimens.characters.image_url", "is", null],
+    ]);
+    expect(calls(recorded[0], "limit")).toEqual([
+      [4, { referencedTable: "specimens" }],
+    ]);
+    expect(races.map((r) => [r.id, r.memberCount, r.specimens.length])).toEqual(
+      [
+        ["r3", 44, 0],
+        ["r1", 44, 1],
+        ["r2", 0, 0],
+      ],
+    );
+  });
+
+  it("throws on errors and copes with no rows", async () => {
+    respond(() => ({ data: null }));
+    expect(await getRaceGuide()).toEqual([]);
+    respond(() => ({ error: { code: "XX000", message: "boom" } }));
+    await expect(getRaceGuide()).rejects.toBeTruthy();
   });
 });
 
@@ -135,6 +194,7 @@ describe("getSiteStats", () => {
       movies: 15,
       arcs: 49,
       weapons: 92,
+      races: 34,
     };
     respond((q) => ({ count: counts[q.table] }));
     expect(await getSiteStats()).toEqual({ ...counts, affiliations: 0 });

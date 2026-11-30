@@ -141,7 +141,7 @@ export async function expectListResponse(
 
 /** Select strings the API must send (relations embedded through junction tables). */
 export const CHARACTER_SELECT =
-  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki)";
+  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki), character_races(races(id, slug, name, kind))";
 export const WEAPON_SELECT =
   "*, character_weapons(is_active, characters(id, name, image_url, status))";
 export const DEVIL_FRUIT_SELECT =

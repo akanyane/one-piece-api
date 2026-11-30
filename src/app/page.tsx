@@ -82,6 +82,7 @@ const STAT_FOR_HREF: Record<string, keyof Stats> = {
   "/movies": "movies",
   "/arcs": "arcs",
   "/weapons": "weapons",
+  "/races": "races",
 };
 
 /**
@@ -224,10 +225,12 @@ export default async function Home() {
               className="mx-auto max-w-6xl px-4 md:px-8"
             >
               <Reveal>
-                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-4 lg:grid-cols-6 [&>div]:bg-card/90 ">
+                {/* Wrapping flex rather than a fixed grid: the last row stretches to
+                    fill, whatever the number of resources. */}
+                <dl className="flex flex-wrap gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm [&>div]:bg-card/90">
                   {CATALOG_NAV.map(({ href, label, icon: Icon }) => (
                     <div
-                      className="flex flex-col gap-1 p-5 backdrop-blur-md"
+                      className="flex flex-[1_1_9.5rem] flex-col gap-1 p-5 backdrop-blur-md"
                       key={href}
                     >
                       <dt className="flex items-center gap-1.5 text-[0.7rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">

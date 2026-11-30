@@ -16,6 +16,7 @@ export async function GET() {
     arcs: `${SITE_URL}/api/arcs`,
     weapons: `${SITE_URL}/api/weapons`,
     haki: `${SITE_URL}/api/haki`,
+    races: `${SITE_URL}/api/races`,
     openapi: `${SITE_URL}/openapi.json`,
     documentation: `${SITE_URL}/documentation`,
   });

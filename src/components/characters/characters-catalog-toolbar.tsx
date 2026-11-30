@@ -30,6 +30,7 @@ export function CharactersCatalogToolbar({
   ageBand,
   haki,
   debutArc,
+  race,
   limit,
 }: {
   q: string;
@@ -37,6 +38,8 @@ export function CharactersCatalogToolbar({
   haki?: HakiKind;
   /** Kept on every link so the debut filter survives other filter changes. */
   debutArc?: string;
+  /** Race slug, kept on every link like debutArc. */
+  race?: string;
   limit: number;
 }) {
   const hasFilters = Boolean(q) || ageBand !== "all" || Boolean(haki);
@@ -64,6 +67,7 @@ export function CharactersCatalogToolbar({
           {debutArc ? (
             <input name="debutArc" type="hidden" value={debutArc} />
           ) : null}
+          {race ? <input name="race" type="hidden" value={race} /> : null}
           <div className="relative min-w-0 flex-1">
             <label className="sr-only" htmlFor="character-search">
               Search by name
@@ -111,6 +115,7 @@ export function CharactersCatalogToolbar({
               ageBand: band,
               haki,
               debutArc,
+              race,
             });
             return (
               <Button
@@ -142,6 +147,7 @@ export function CharactersCatalogToolbar({
               ageBand,
               haki: active ? undefined : kind,
               debutArc,
+              race,
             });
             return (
               <Button

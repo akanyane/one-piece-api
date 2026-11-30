@@ -913,6 +913,64 @@
     mix-blend-mode: multiply;
   }
 
+  /* Race: a plate from a naturalist's field guide — ruled notebook paper,
+     specimen photos pinned on, a kind stamp. */
+  .field-guide {
+    border-radius: 4px;
+    color: #263022;
+    background:
+      radial-gradient(
+        ellipse at 90% 8%,
+        rgba(110, 120, 70, 0.14),
+        transparent 45%
+      ),
+      radial-gradient(
+        ellipse at 5% 100%,
+        rgba(120, 90, 50, 0.16),
+        transparent 50%
+      ),
+      linear-gradient(
+        90deg,
+        transparent 2.1rem,
+        rgba(176, 58, 46, 0.35) 2.1rem,
+        rgba(176, 58, 46, 0.35) calc(2.1rem + 1px),
+        transparent calc(2.1rem + 1px)
+      ),
+      repeating-linear-gradient(
+        180deg,
+        transparent 0 23px,
+        rgba(60, 90, 120, 0.12) 23px 24px
+      ),
+      linear-gradient(180deg, #f5f0dc, #e9e1c4);
+    box-shadow:
+      inset 0 0 0 1px rgba(38, 48, 34, 0.18),
+      inset 0 0 24px rgba(110, 90, 50, 0.2),
+      0 16px 28px -14px rgba(0, 0, 0, 0.5);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .field-guide,
+  .group:focus-within .field-guide {
+    box-shadow:
+      inset 0 0 0 1px rgba(38, 48, 34, 0.18),
+      inset 0 0 24px rgba(110, 90, 50, 0.2),
+      0 28px 42px -18px rgba(0, 0, 0, 0.55);
+  }
+  .specimen-photo {
+    background: #fbf8ee;
+    box-shadow:
+      0 0 0 1px rgba(38, 48, 34, 0.12),
+      0 4px 8px rgba(0, 0, 0, 0.25);
+  }
+  .specimen-pin {
+    background: radial-gradient(
+      circle at 35% 30%,
+      #ff8a7a,
+      #b83a2c 60%,
+      #6e1d14
+    );
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
   /* ---------- Motion primitives ---------- */
   .marquee-track {
     animation: marquee linear infinite;

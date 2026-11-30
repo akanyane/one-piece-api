@@ -51,6 +51,7 @@ for fruit in fruits:
 | `GET` | [`/api/ships`](https://www.onepieceapi.com/api/ships) | Ships: type, status and affiliation |
 | `GET` | [`/api/islands`](https://www.onepieceapi.com/api/islands) | Islands and the sea they belong to |
 | `GET` | [`/api/affiliations`](https://www.onepieceapi.com/api/affiliations) | Crews and organizations, biggest first. `/api/affiliations/{id}` adds every `members` entry |
+| `GET` | [`/api/races`](https://www.onepieceapi.com/api/races) | Races and tribes (Fish-Men, Minks, Giants…). `/api/characters?race=fish-men` lists members |
 | `GET` | [`/api/haki`](https://www.onepieceapi.com/api/haki) | Observation, Armament and Conqueror's Haki. `/api/haki/conquerors` lists every user; `/api/characters?haki=conquerors` filters |
 | `GET` | [`/api/weapons`](https://www.onepieceapi.com/api/weapons) | Swords, polearms and guns, best grades first, with their `owners`. Filter by `category` or `grade` |
 | `GET` | [`/api/chapters`](https://www.onepieceapi.com/api/chapters) | Manga chapters in order, with title and release date |
@@ -177,7 +178,7 @@ Responses are cached for 60 seconds, but after a quiet period the first request 
 
 ```bash
 pnpm revalidate                    # every resource
-pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs, weapons, haki
+pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs, weapons, haki, races
 ```
 
 This calls `POST /internal/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` (it targets production unless `API_BASE_URL` is set). Each cache entry is tagged with every table it reads, so purging `devil-fruits` also refreshes the characters that embed them. The CDN can keep serving its copy for up to another 60 seconds.
@@ -194,11 +195,11 @@ pnpm sync:releases --dry-run           # fetch and report, write nothing
 
 It upserts on the official number, so re-running only adds new releases and refreshes changed titles. Upcoming entries (TBA titles, future dates) are skipped. With `REVALIDATE_SECRET` set it purges the cache for those resources at the end.
 
-### Syncing character haki and debuts
+### Syncing character haki, debuts and races
 
 ```bash
-pnpm sync:characters              # haki users + missing debuts
-pnpm sync:characters haki         # or one part: haki, debuts
+pnpm sync:characters              # haki users, missing debuts, races
+pnpm sync:characters races        # or one part: haki, debuts, races
 pnpm sync:characters --dry-run    # report, write nothing
 ```
 

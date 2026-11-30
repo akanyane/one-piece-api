@@ -68,6 +68,25 @@ const LINLIN = {
     { haki: "observation" },
     { haki: "armament" },
   ],
+  character_races: [
+    {
+      races: {
+        id: "r2",
+        slug: "humans",
+        name: { en: "Humans" },
+        kind: "natural",
+      },
+    },
+    { races: null },
+    {
+      races: {
+        id: "r1",
+        slug: "giants",
+        name: { en: "Giants" },
+        kind: "natural",
+      },
+    },
+  ],
 };
 
 const LINLIN_API = {
@@ -93,6 +112,11 @@ const LINLIN_API = {
   ],
   // Canonical order, whatever order the database returns.
   haki: ["observation", "armament", "conquerors"],
+  // By slug; null targets dropped.
+  races: [
+    { id: "r1", slug: "giants", name: { en: "Giants" }, kind: "natural" },
+    { id: "r2", slug: "humans", name: { en: "Humans" }, kind: "natural" },
+  ],
 };
 
 describe("characters embed devil_fruits and affiliations", () => {
@@ -106,6 +130,7 @@ describe("characters embed devil_fruits and affiliations", () => {
     expect(body).not.toHaveProperty("character_affiliations");
     expect(body).not.toHaveProperty("character_weapons");
     expect(body).not.toHaveProperty("character_haki");
+    expect(body).not.toHaveProperty("character_races");
   });
 
   it("GET /api/characters shapes every item the same way", async () => {
@@ -122,6 +147,7 @@ describe("characters embed devil_fruits and affiliations", () => {
         character_affiliations: null,
         character_weapons: null,
         character_haki: null,
+        character_races: null,
       },
     }));
     const body = await (
@@ -133,6 +159,7 @@ describe("characters embed devil_fruits and affiliations", () => {
       affiliations: [],
       weapons: [],
       haki: [],
+      races: [],
     });
   });
 });

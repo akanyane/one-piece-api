@@ -54,6 +54,7 @@ describe("GET /api", () => {
       arcs: "https://www.onepieceapi.com/api/arcs",
       weapons: "https://www.onepieceapi.com/api/weapons",
       haki: "https://www.onepieceapi.com/api/haki",
+      races: "https://www.onepieceapi.com/api/races",
       openapi: "https://www.onepieceapi.com/openapi.json",
       documentation: "https://www.onepieceapi.com/documentation",
     });

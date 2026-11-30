@@ -4,6 +4,7 @@ import {
   Cherry,
   Clapperboard,
   Coins,
+  Dna,
   Flag,
   Library,
   type LucideIcon,
@@ -63,6 +64,12 @@ export const WORLD_NAV: NavItem[] = [
     label: "Affiliations",
     icon: Flag,
     blurb: "Crews, fleets and factions, ranked by member count.",
+  },
+  {
+    href: "/races",
+    label: "Races",
+    icon: Dna,
+    blurb: "Fish-Men, Minks, Giants and every other race, field-guide style.",
   },
   {
     href: "/weapons",

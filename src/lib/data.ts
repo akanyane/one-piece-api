@@ -28,6 +28,7 @@ export const CACHE_TAGS = [
   "arcs",
   "weapons",
   "haki",
+  "races",
 ] as const;
 export type CacheTag = (typeof CACHE_TAGS)[number];
 
@@ -88,7 +89,7 @@ function flattenLinks<T extends { id: string; name: unknown }>(
 
 /** Characters embed their bounties, devil fruits, affiliations and weapons. */
 const CHARACTER_SELECT =
-  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki)";
+  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki), character_races(races(id, slug, name, kind))";
 
 /** Haki kinds in their canonical order (the order `haki[]` is returned in). */
 const HAKI_ORDER = ["observation", "armament", "conquerors"];
@@ -109,6 +110,11 @@ type CharacterLinks = {
     affiliations: { id: string; name: unknown } | null;
   }[];
   character_haki?: { haki: string }[] | null;
+  character_races?:
+    | {
+        races: { id: string; slug: string; name: unknown; kind: string } | null;
+      }[]
+    | null;
   character_weapons: {
     is_active: boolean | null;
     weapons: {
@@ -129,15 +135,18 @@ function toApiCharacter<R extends CharacterLinks>(row: R) {
     character_affiliations,
     character_weapons,
     character_haki,
+    character_races,
     // Filter-only embeds (see characterSelect); never part of the response.
     aff_filter: _aff,
     fruit_filter: _fruit,
     haki_filter: _haki,
+    race_filter: _race,
     ...rest
   } = row as R & {
     aff_filter?: unknown;
     fruit_filter?: unknown;
     haki_filter?: unknown;
+    race_filter?: unknown;
   };
   return {
     ...rest,
@@ -162,6 +171,9 @@ function toApiCharacter<R extends CharacterLinks>(row: R) {
     haki: (character_haki ?? [])
       .map((h) => h.haki)
       .sort((a, b) => HAKI_ORDER.indexOf(a) - HAKI_ORDER.indexOf(b)),
+    races: (character_races ?? [])
+      .flatMap((l) => (l.races ? [l.races] : []))
+      .sort((a, b) => a.slug.localeCompare(b.slug)),
   };
 }
 
@@ -250,6 +262,7 @@ function characterSelect(p: CharacterFilters): typeof CHARACTER_SELECT {
     select += ", fruit_filter:character_devil_fruits(devil_fruit_id)";
   }
   if (p.haki) select += ", haki_filter:character_haki!inner(haki)";
+  if (p.race) select += ", race_filter:character_races!inner(race)";
   // Typed as the base select: the extra embeds are stripped by toApiCharacter.
   return select as typeof CHARACTER_SELECT;
 }
@@ -325,6 +338,7 @@ async function fetchCharacters(params: GetCharactersParams) {
       query = query.is("fruit_filter", null);
     }
     if (params.haki) query = query.eq("haki_filter.haki", params.haki);
+    if (params.race) query = query.eq("race_filter.race", params.race);
     if (debut) {
       query = query.gte(debut.column, debut.from);
       if (debut.to !== null) query = query.lte(debut.column, debut.to);
@@ -353,6 +367,7 @@ export const getCharacters = unstable_cache(
       "weapons",
       "arcs",
       "haki",
+      "races",
     ],
   },
 );
@@ -381,6 +396,7 @@ export const getCharacterById = unstable_cache(
       "weapons",
       "arcs",
       "haki",
+      "races",
     ],
   },
 );
@@ -927,6 +943,102 @@ export const getHakiBySlug = unstable_cache(fetchHakiBySlug, ["haki-by-slug"], {
   tags: ["haki", "characters"],
 });
 
+export type GetRacesParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  kind?: "natural" | "artificial";
+};
+
+const RACE_WITH_COUNT = "*, character_races(count)";
+
+/** API shape: the junction count becomes `memberCount`. */
+function withRaceMemberCount<
+  T extends { character_races: { count: number }[] | null },
+>(row: T) {
+  const { character_races, ...rest } = row;
+  return { ...rest, memberCount: character_races?.[0]?.count ?? 0 };
+}
+
+async function fetchRaces(params: GetRacesParams) {
+  const page = clampPage(params.page);
+  const limit = clampLimit(params.limit);
+  // A small, fixed table: load every row with its member count and sort the
+  // most populous first in memory (PostgREST can't order by an embed count).
+  let query = supabase.from("races").select(RACE_WITH_COUNT);
+  if (params.q) query = query.or(nameFilter(params.q));
+  if (params.kind) query = query.eq("kind", params.kind);
+  const { data, error } = await query;
+  if (error) throw error;
+  const rows = (data ?? []).map(withRaceMemberCount);
+  rows.sort(
+    (a, b) =>
+      b.memberCount - a.memberCount ||
+      displayCharacterNameForSort(a.name).localeCompare(
+        displayCharacterNameForSort(b.name),
+      ) ||
+      a.id.localeCompare(b.id),
+  );
+  const start = (page - 1) * limit;
+  return { data: rows.slice(start, start + limit), count: rows.length };
+}
+
+/** Cached race list, most populous first. */
+export const getRaces = unstable_cache(fetchRaces, ["races-list"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["races", "characters"],
+});
+
+async function fetchRace(key: { id: string } | { slug: string }) {
+  const query = supabase.from("races").select(RACE_WITH_COUNT);
+  const { data, error } = await ("id" in key
+    ? query.eq("id", key.id)
+    : query.eq("slug", key.slug)
+  ).maybeSingle();
+  if (error) throw error;
+  return data ? withRaceMemberCount(data) : null;
+}
+
+/** Cached single race by UUID or slug, same shape as a list item. */
+export const getRace = unstable_cache(fetchRace, ["race-by-key"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["races", "characters"],
+});
+
+async function fetchRaceGuide() {
+  // Every race with its member count and up to four members who have a
+  // portrait ("specimens"), filtered and limited inside the embed so the
+  // ~1,000 humans never leave the database.
+  const { data, error } = await supabase
+    .from("races")
+    .select(
+      "*, character_races(count), specimens:character_races(characters!inner(id, name, image_url))",
+    )
+    .not("specimens.characters.image_url", "is", null)
+    .limit(4, { referencedTable: "specimens" });
+  if (error) throw error;
+  return (data ?? [])
+    .map(({ specimens, ...row }) => ({
+      ...withRaceMemberCount(row),
+      specimens: (specimens ?? []).flatMap((s) =>
+        s.characters ? [s.characters] : [],
+      ),
+    }))
+    .sort(
+      (a, b) =>
+        b.memberCount - a.memberCount ||
+        displayCharacterNameForSort(a.name).localeCompare(
+          displayCharacterNameForSort(b.name),
+        ),
+    );
+}
+
+/** Site only: every race, most populous first, with a few member portraits. */
+export const getRaceGuide = unstable_cache(fetchRaceGuide, ["race-guide"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["races", "characters"],
+});
+
 export type GetAffiliationsParams = { page: number; limit: number; q?: string };
 
 const AFFILIATION_WITH_COUNT = "*, character_affiliations(count)";
@@ -1034,6 +1146,7 @@ async function fetchSiteStats() {
     "affiliations",
     ...RELEASE_TABLES,
     "weapons",
+    "races",
   ] as const;
   const counts = await Promise.all(
     tables.map(async (table) => {
@@ -1059,6 +1172,7 @@ export const getSiteStats = unstable_cache(fetchSiteStats, ["site-stats"], {
     "affiliations",
     ...RELEASE_TABLES,
     "weapons",
+    "races",
   ],
 });
 
@@ -1102,7 +1216,7 @@ async function fetchCharacterProfile(id: string) {
   const { data, error } = await supabase
     .from("characters")
     .select(
-      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade)), character_haki(haki)",
+      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade)), character_haki(haki), character_races(races(slug, name, kind))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -1124,6 +1238,7 @@ export const getCharacterProfile = unstable_cache(
       "weapons",
       "arcs",
       "haki",
+      "races",
     ],
   },
 );

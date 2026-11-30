@@ -100,6 +100,7 @@ describe("GET /api/characters?haki=", () => {
           affiliations: [],
           weapons: [],
           haki: [],
+          races: [],
         },
       ],
     });

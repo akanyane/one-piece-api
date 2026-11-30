@@ -32,6 +32,7 @@ import {
   LINKED_CHARACTER_FIELDS,
   LINKED_DEVIL_FRUIT_FIELDS,
   MOVIE_FIELDS,
+  RACE_FIELDS,
   SHIP_FIELDS,
   VOLUME_FIELDS,
   WEAPON_FIELDS,
@@ -419,6 +420,7 @@ export default function DocumentationPage() {
   "arcs": "https://www.onepieceapi.com/api/arcs",
   "weapons": "https://www.onepieceapi.com/api/weapons",
   "haki": "https://www.onepieceapi.com/api/haki",
+  "races": "https://www.onepieceapi.com/api/races",
   "openapi": "https://www.onepieceapi.com/openapi.json",
   "documentation": "https://www.onepieceapi.com/documentation"
 }`}
@@ -510,6 +512,12 @@ export default function DocumentationPage() {
                 <InlineCode>observation</InlineCode>,{" "}
                 <InlineCode>armament</InlineCode> or{" "}
                 <InlineCode>conquerors</InlineCode>: characters who can use it.
+              </li>
+              <li>
+                <EndpointCode>?race=</EndpointCode> a race slug from{" "}
+                <EndpointCode>/api/races</EndpointCode>, e.g.{" "}
+                <InlineCode>fish-men</InlineCode> or{" "}
+                <InlineCode>mink-tribe</InlineCode>.
               </li>
               <li>
                 <EndpointCode>?debutArc=</EndpointCode> an arc id or canon arc
@@ -777,6 +785,28 @@ export default function DocumentationPage() {
               </p>
               <FieldTable rows={LINKED_CHARACTER_FIELDS} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Races</CardTitle>
+            <CardDescription>
+              Races and tribes, natural or artificial, and who belongs to each.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm text-muted-foreground">
+            <p>
+              <EndpointCode>GET /api/races</EndpointCode> lists them most
+              populous first, with <InlineCode>?kind=natural</InlineCode> or{" "}
+              <InlineCode>artificial</InlineCode> and{" "}
+              <EndpointCode>?q=</EndpointCode>.{" "}
+              <EndpointCode>{"GET /api/races/{id}"}</EndpointCode> takes the
+              UUID or the slug (<InlineCode>fish-men</InlineCode>). Members:{" "}
+              <EndpointCode>/api/characters?race=fish-men</EndpointCode>.
+              Characters list theirs as <InlineCode>races</InlineCode>.
+            </p>
+            <FieldTable rows={RACE_FIELDS} />
           </CardContent>
         </Card>
 

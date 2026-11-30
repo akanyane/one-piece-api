@@ -201,7 +201,7 @@ export const openApiSpec = {
     title: "One Piece API",
     version: "1.0.0",
     description:
-      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, haki, bounties, ships, islands, affiliations, weapons, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
+      "Free, read-only REST API for the One Piece manga/anime: characters, races, devil fruits, haki, bounties, ships, islands, affiliations, weapons, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
     license: {
       name: "MIT",
       url: "https://github.com/akanyane/one-piece-api/blob/main/LICENSE",
@@ -224,6 +224,11 @@ export const openApiSpec = {
     {
       name: "Haki",
       description: "The three kinds of haki and who can use them.",
+    },
+    {
+      name: "Races",
+      description:
+        "Races and tribes (Fish-Men, Minks, Giants…), natural or artificial.",
     },
     { name: "Bounties", description: "Bounties issued on characters." },
     { name: "Ships", description: "Pirate, Marine and other vessels." },
@@ -271,7 +276,7 @@ export const openApiSpec = {
       operationId: "listCharacters",
       summary: "List characters",
       description:
-        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki` or the arc they debuted in (`debutArc`). Filters combine with AND. An invalid value answers 400.",
+        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki`, `race` or the arc they debuted in (`debutArc`). Filters combine with AND. An invalid value answers 400.",
       tag: "Characters",
       schema: "Character",
       validates: true,
@@ -335,6 +340,14 @@ export const openApiSpec = {
           schema: { type: "string" },
           example: "31",
         },
+        {
+          name: "race",
+          in: "query",
+          description:
+            "Only characters of this race, by slug (from `/api/races`). An unknown slug returns an empty list.",
+          schema: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          example: "fish-men",
+        },
       ],
     }),
     "/api/characters/{id}": detailOperation({
@@ -356,6 +369,57 @@ export const openApiSpec = {
         searchParam("Filter by fruit name or Zoan model name.", "nika"),
       ],
     }),
+    "/api/races": listOperation({
+      operationId: "listRaces",
+      summary: "List races",
+      description:
+        "Races and tribes, most populous first, with how many characters belong to each (`memberCount`). Filter by `kind`; an invalid value answers 400.",
+      tag: "Races",
+      schema: "Race",
+      validates: true,
+      extraParams: [
+        searchParam("Filter by English, Japanese or romaji name.", "mink"),
+        {
+          name: "kind",
+          in: "query",
+          description: "Only natural or only artificial races.",
+          schema: { type: "string", enum: ["natural", "artificial"] },
+        },
+      ],
+    }),
+    "/api/races/{id}": {
+      get: {
+        operationId: "getRace",
+        summary: "Get a race",
+        description:
+          "A single race by UUID or slug (`/api/races/fish-men`), same shape as a list item. Its members: `/api/characters?race={slug}`.",
+        tags: ["Races"],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "UUID of the race, or its slug.",
+            schema: {
+              oneOf: [
+                { type: "string", format: "uuid" },
+                { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+              ],
+            },
+            example: "fish-men",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "The race.",
+            content: { "application/json": { schema: ref("Race") } },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/ServerError" },
+        },
+      },
+    },
     "/api/haki": listOperation({
       operationId: "listHaki",
       summary: "List haki",
@@ -743,6 +807,48 @@ export const openApiSpec = {
             minimum: 0,
             description: "Anime debut, when there is one.",
           }),
+          races: {
+            type: "array",
+            description:
+              "Races or tribes this character belongs to (some have several, e.g. Franky).",
+            items: ref("LinkedRace"),
+          },
+        },
+      },
+      LinkedRace: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          slug: { type: "string", example: "fish-men" },
+          name: ref("LocalizedName"),
+          kind: { type: "string", enum: ["natural", "artificial"] },
+        },
+      },
+      Race: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          created_at: { type: "string", format: "date-time" },
+          slug: { type: "string", example: "mink-tribe" },
+          name: ref("LocalizedName"),
+          kind: {
+            type: "string",
+            enum: ["natural", "artificial"],
+            description:
+              "`artificial` for made races: Pacifista, Homies, Zombies…",
+          },
+          homeland: nullable("string", { example: "Zou" }),
+          features: nullable("string", {
+            description: "Distinguishing traits, `; `-separated.",
+          }),
+          first_chapter: nullable("integer", { minimum: 0 }),
+          first_episode: nullable("integer", { minimum: 0 }),
+          image_url: nullable("string", { format: "uri" }),
+          memberCount: {
+            type: "integer",
+            description:
+              "Characters of this race; list them with `/api/characters?race={slug}`.",
+          },
         },
       },
       Haki: {
