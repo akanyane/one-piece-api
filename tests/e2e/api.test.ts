@@ -85,7 +85,33 @@ const RESOURCES = [
     hit: "straw",
     matches: (i: Item, q: string) => nameMatches(i.name, q),
   },
+  {
+    path: "/api/chapters",
+    schema: "Chapter",
+    hit: "dawn",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
+  {
+    path: "/api/volumes",
+    schema: "Volume",
+    hit: "dawn",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
+  {
+    path: "/api/episodes",
+    schema: "Episode",
+    hit: "luffy",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
+  {
+    path: "/api/movies",
+    schema: "Movie",
+    hit: "film",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
 ] as const;
+
+const RELEASES = ["chapters", "volumes", "episodes", "movies"] as const;
 
 const validators = new Map<string, ValidateFunction>();
 let spec: {
@@ -158,12 +184,16 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       expect(Object.keys(body as object).sort()).toEqual([
         "affiliations",
         "bounties",
+        "chapters",
         "characters",
         "devilFruits",
         "documentation",
+        "episodes",
         "islands",
+        "movies",
         "openapi",
         "ships",
+        "volumes",
       ]);
     });
   });
@@ -246,6 +276,29 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       expect(bad.res.status).toBe(400);
       expect(bad.body).toEqual({ error: "Invalid id" });
       const missing = await get(`${path}/00000000-0000-0000-0000-000000000000`);
+      expect(missing.res.status).toBe(404);
+      expect(missing.body).toEqual({ error: "Not found" });
+    });
+  });
+
+  describe.each(RELEASES)("/api/%s release order and numbers", (resource) => {
+    it("lists by number, starting at 1, with no gaps on the first page", async () => {
+      const { body } = await get(`/api/${resource}?limit=10`);
+      const numbers = (body as Item[]).map((i) => i.number);
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    });
+
+    it("detail by number equals detail by UUID", async () => {
+      const { body } = await get(`/api/${resource}?limit=1`);
+      const [first] = body as Item[];
+      const byNumber = await get(`/api/${resource}/${first.number}`);
+      expect(byNumber.res.status).toBe(200);
+      expect(byNumber.body).toEqual(first);
+    });
+
+    it("400 for a malformed number, 404 for a missing one", async () => {
+      expect((await get(`/api/${resource}/0`)).res.status).toBe(400);
+      const missing = await get(`/api/${resource}/999999`);
       expect(missing.res.status).toBe(404);
       expect(missing.body).toEqual({ error: "Not found" });
     });

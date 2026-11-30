@@ -119,6 +119,72 @@ const AFFILIATION_FIELD_DEFS: FieldDef<string>[] = [
   },
 ];
 
+const RELEASE_BASE_DEFS = [
+  { key: "id", type: "string", notes: "UUID primary key" },
+  { key: "created_at", type: "string", notes: "ISO 8601 timestamp" },
+  {
+    key: "number",
+    type: "number",
+    notes: "Official number; also accepted in place of the id in the path",
+  },
+  {
+    key: "name",
+    type: "object",
+    notes: "Title; CharacterNameJson shape (en, jp, romaji)",
+  },
+] as const;
+
+const CHAPTER_FIELD_DEFS: FieldDef<keyof Tables<"chapters">>[] = [
+  ...RELEASE_BASE_DEFS,
+  {
+    key: "release_date",
+    type: "string | null",
+    notes: "YYYY-MM-DD, Weekly Shōnen Jump release in Japan",
+  },
+];
+
+const VOLUME_FIELD_DEFS: FieldDef<keyof Tables<"volumes">>[] = [
+  ...RELEASE_BASE_DEFS,
+  {
+    key: "chapter_start",
+    type: "number | null",
+    notes: "First chapter collected in the volume",
+  },
+  {
+    key: "chapter_end",
+    type: "number | null",
+    notes: "Last chapter collected in the volume",
+  },
+  {
+    key: "release_date",
+    type: "string | null",
+    notes: "YYYY-MM-DD, release in Japan",
+  },
+];
+
+const EPISODE_FIELD_DEFS: FieldDef<keyof Tables<"episodes">>[] = [
+  ...RELEASE_BASE_DEFS,
+  {
+    key: "air_date",
+    type: "string | null",
+    notes: "YYYY-MM-DD, original broadcast in Japan",
+  },
+];
+
+const MOVIE_FIELD_DEFS: FieldDef<keyof Tables<"movies">>[] = [
+  ...RELEASE_BASE_DEFS,
+  {
+    key: "release_date",
+    type: "string | null",
+    notes: "YYYY-MM-DD, theatrical release in Japan",
+  },
+];
+
+export const CHAPTER_FIELDS = toRows(CHAPTER_FIELD_DEFS);
+export const VOLUME_FIELDS = toRows(VOLUME_FIELD_DEFS);
+export const EPISODE_FIELDS = toRows(EPISODE_FIELD_DEFS);
+export const MOVIE_FIELDS = toRows(MOVIE_FIELD_DEFS);
+
 export const CHARACTER_FIELDS = toRows(CHARACTER_FIELD_DEFS);
 export const BOUNTY_FIELDS = toRows(BOUNTY_FIELD_DEFS);
 export const DEVIL_FRUIT_FIELDS = toRows(DEVIL_FRUIT_FIELD_DEFS);

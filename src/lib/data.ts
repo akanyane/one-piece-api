@@ -21,6 +21,10 @@ export const CACHE_TAGS = [
   "ships",
   "islands",
   "affiliations",
+  "chapters",
+  "volumes",
+  "episodes",
+  "movies",
 ] as const;
 export type CacheTag = (typeof CACHE_TAGS)[number];
 
@@ -518,6 +522,84 @@ export const getIslandById = unstable_cache(fetchIslandById, ["island-by-id"], {
   revalidate: REVALIDATE_SECONDS,
   tags: ["islands"],
 });
+
+/** Release catalogs keyed by their official number (chapter 1, episode 1, …). */
+export const RELEASE_TABLES = [
+  "chapters",
+  "volumes",
+  "episodes",
+  "movies",
+] as const;
+export type ReleaseTable = (typeof RELEASE_TABLES)[number];
+
+export type GetReleasesParams = { page: number; limit: number; q?: string };
+
+async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
+  const page = clampPage(params.page);
+  const limit = clampLimit(params.limit);
+
+  // In release order. `number` is unique, so it needs no id tie-breaker.
+  const build = (head = false) => {
+    let query = supabase
+      .from(table)
+      .select("*", { count: "exact", head })
+      .order("number", { ascending: true });
+    if (params.q) query = query.or(nameFilter(params.q));
+    return query;
+  };
+
+  return pageWithTotal(
+    build().range((page - 1) * limit, page * limit - 1),
+    () => build(true),
+  );
+}
+
+export type ReleaseKey = { id: string } | { number: number };
+
+async function fetchRelease(table: ReleaseTable, key: ReleaseKey) {
+  const query = supabase.from(table).select("*");
+  const { data, error } = await ("id" in key
+    ? query.eq("id", key.id)
+    : query.eq("number", key.number)
+  ).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** One cache pair per table, so purging `chapters` leaves episodes alone. */
+const releaseCaches = Object.fromEntries(
+  RELEASE_TABLES.map((table) => [
+    table,
+    {
+      list: unstable_cache(
+        (params: GetReleasesParams) => fetchReleases(table, params),
+        [`${table}-list`],
+        { revalidate: REVALIDATE_SECONDS, tags: [table] },
+      ),
+      one: unstable_cache(
+        (key: ReleaseKey) => fetchRelease(table, key),
+        [`${table}-by-key`],
+        { revalidate: REVALIDATE_SECONDS, tags: [table] },
+      ),
+    },
+  ]),
+) as Record<
+  ReleaseTable,
+  {
+    list: (params: GetReleasesParams) => ReturnType<typeof fetchReleases>;
+    one: (key: ReleaseKey) => ReturnType<typeof fetchRelease>;
+  }
+>;
+
+/** Cached release list (chapters, volumes, episodes or movies), lowest number first. */
+export function getReleases(table: ReleaseTable, params: GetReleasesParams) {
+  return releaseCaches[table].list(params);
+}
+
+/** Cached single release by UUID or by its number, same shape as a list item. */
+export function getRelease(table: ReleaseTable, key: ReleaseKey) {
+  return releaseCaches[table].one(key);
+}
 
 export type GetAffiliationsParams = { page: number; limit: number; q?: string };
 

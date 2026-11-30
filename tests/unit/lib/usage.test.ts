@@ -25,6 +25,10 @@ describe("normalizeApiPath", () => {
       "ships",
       "islands",
       "affiliations",
+      "chapters",
+      "volumes",
+      "episodes",
+      "movies",
     ].flatMap((r) => [
       [`/api/${r}`, `/api/${r}`],
       [`/api/${r}/`, `/api/${r}`],
@@ -32,6 +36,19 @@ describe("normalizeApiPath", () => {
       [`/api/${r}/${ID.toUpperCase()}`, `/api/${r}/{id}`],
       [`/api/${r}/not-a-uuid`, `/api/${r}/{invalid}`],
     ]),
+    // Release routes also take the number; other resources don't.
+    ...["chapters", "volumes", "episodes", "movies"].flatMap((r) => [
+      [`/api/${r}/1`, `/api/${r}/{number}`],
+      [`/api/${r}/1000/`, `/api/${r}/{number}`],
+      [`/api/${r}/999999`, `/api/${r}/{number}`],
+      [`/api/${r}/0`, `/api/${r}/{invalid}`],
+      [`/api/${r}/01`, `/api/${r}/{invalid}`],
+      [`/api/${r}/-5`, `/api/${r}/{invalid}`],
+      [`/api/${r}/1.5`, `/api/${r}/{invalid}`],
+      [`/api/${r}/1000000`, `/api/${r}/{invalid}`],
+    ]),
+    ["/api/ships/12", "/api/ships/{invalid}"],
+    ["/api/characters/1000", "/api/characters/{invalid}"],
     ["/api/images/luffy.png", "other"],
     ["/api/characters/x/y", "other"],
     [`/api/unknown/${ID}`, "other"],
@@ -233,6 +250,41 @@ describe("trackedParams on detail routes", () => {
   ])("%s with %j records nothing", (path, pathname) => {
     expect(trackedParams(path, new URLSearchParams(), pathname)).toEqual([]);
   });
+
+  it.each([
+    ["/api/chapters/{number}", "/api/chapters/1000", "1000"],
+    ["/api/movies/{number}", "/api/movies/15/", "15"],
+  ])("%s records the number", (path, pathname, number) => {
+    expect(trackedParams(path, new URLSearchParams("q=x"), pathname)).toEqual([
+      { param: "number", value: number },
+    ]);
+  });
+
+  it.each([
+    ["/api/chapters/{number}", ""],
+    ["/api/chapters/{number}", "/api/chapters/abc"],
+  ])("%s with %j records nothing", (path, pathname) => {
+    expect(trackedParams(path, new URLSearchParams(), pathname)).toEqual([]);
+  });
+});
+
+describe("trackedParams on release lists", () => {
+  it.each(["/api/chapters", "/api/volumes", "/api/episodes", "/api/movies"])(
+    "%s records page, limit and q, and flags unknown params",
+    (path) => {
+      expect(
+        trackedParams(
+          path,
+          new URLSearchParams("page=3&limit=50&q=Romance%20Dawn&offset=40"),
+        ),
+      ).toEqual([
+        { param: "page", value: "2-5" },
+        { param: "limit", value: "50" },
+        { param: "q", value: "romance dawn" },
+        { param: "other", value: "offset" },
+      ]);
+    },
+  );
 });
 
 describe("clientIp", () => {

@@ -78,6 +78,16 @@ export function cardsFor(
       add(it.status);
     } else if (endpointId === "islands") {
       subtitle = typeof it.sea === "string" ? it.sea : "";
+    } else if (
+      ["chapters", "chapter", "volumes", "episodes", "movies"].includes(
+        endpointId,
+      )
+    ) {
+      subtitle = String(it.release_date ?? it.air_date ?? "");
+      add(typeof it.number === "number" ? `#${it.number}` : "");
+      if (typeof it.chapter_start === "number") {
+        add(`ch. ${it.chapter_start}–${it.chapter_end}`);
+      }
     } else if (endpointId === "affiliations") {
       subtitle =
         typeof it.memberCount === "number"
