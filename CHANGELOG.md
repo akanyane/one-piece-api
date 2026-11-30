@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.27.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.26.0...one-piece-api-v0.27.0) (2026-11-30)
+
+
+### Features
+
+* **site:** themed cards for ships, islands and affiliations ([6310894](https://github.com/akanyane/one-piece-api/commit/63108949457418035755ef06e59e7aaa9455fb39))
+* **site:** themed cards for ships, islands and affiliations ([1f7daff](https://github.com/akanyane/one-piece-api/commit/1f7daffca0ce437d7d6ab39b65528db3a4008357))
+
 ## [0.26.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.25.0...one-piece-api-v0.26.0) (2026-11-30)
 
 
