@@ -85,6 +85,7 @@ const INDEX_FIELDS: ApiFieldRow[] = [
 const PAGINATION_PARAMS: PlaygroundParam[] = [
   { name: "page", placeholder: "1", hint: "1-based" },
   { name: "limit", placeholder: "20", hint: "max 100" },
+  { name: "offset", placeholder: "0", hint: "rows to skip, instead of page" },
 ];
 
 export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [

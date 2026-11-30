@@ -283,7 +283,8 @@ describe("trackedParams on release lists", () => {
         { param: "page", value: "2-5" },
         { param: "limit", value: "50" },
         { param: "q", value: "romance dawn" },
-        { param: "other", value: "offset" },
+        // offset is a paging param on every list, bucketed like page.
+        { param: "offset", value: "1-99" },
       ]);
     },
   );
@@ -388,5 +389,21 @@ describe("haki in usage tracking", () => {
       { param: "haki", value: "conquerors" },
       { param: "debutArc", value: "31" },
     ]);
+  });
+});
+
+describe("trackedParams: offset buckets", () => {
+  it.each([
+    ["0", "0"],
+    ["40", "1-99"],
+    ["250", "100-999"],
+    ["5000", "1000+"],
+    ["-1", "invalid"],
+    ["2.5", "invalid"],
+    ["abc", "invalid"],
+  ])("offset=%s → %s", (raw, bucket) => {
+    expect(
+      trackedParams("/api/ships", new URLSearchParams({ offset: raw })),
+    ).toEqual([{ param: "offset", value: bucket }]);
   });
 });

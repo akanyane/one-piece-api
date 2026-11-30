@@ -327,8 +327,10 @@ export default function DocumentationPage() {
                 <EndpointCode>?page=</EndpointCode> (1-based, default{" "}
                 <InlineCode>1</InlineCode>),{" "}
                 <EndpointCode>?limit=</EndpointCode> (default{" "}
-                <InlineCode>20</InlineCode>, max <InlineCode>100</InlineCode>).
-                The body stays a plain array; every list response also carries{" "}
+                <InlineCode>20</InlineCode>, max <InlineCode>100</InlineCode>),
+                or <EndpointCode>?offset=</EndpointCode> (rows to skip) instead
+                of <InlineCode>page</InlineCode>. The body stays a plain array;
+                every list response also carries{" "}
                 <InlineCode>X-Total-Count</InlineCode> (items across all pages)
                 and a <InlineCode>Link</InlineCode> header with{" "}
                 <InlineCode>first</InlineCode>, <InlineCode>prev</InlineCode>,{" "}

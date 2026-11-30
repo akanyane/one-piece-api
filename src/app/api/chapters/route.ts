@@ -9,7 +9,7 @@ import { getReleases } from "@/lib/data";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const { page, limit } = parsePagination(url.searchParams);
+  const { page, limit, offset } = parsePagination(url.searchParams);
   const q = parseSearch(url.searchParams);
   const arc = parseArc(url.searchParams);
   if ("error" in arc) {
@@ -20,10 +20,11 @@ export async function GET(request: Request) {
     const { data, count } = await getReleases("chapters", {
       page,
       limit,
+      offset,
       q,
       ...arc,
     });
-    return apiPage(request, data, { page, limit, total: count });
+    return apiPage(request, data, { page, limit, offset, total: count });
   } catch (error) {
     return errorResponse(error as PostgrestError);
   }
