@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.28.0...one-piece-api-v0.29.0) (2026-11-30)
+
+
+### Features
+
+* add haki and character debuts ([380e61c](https://github.com/akanyane/one-piece-api/commit/380e61c1b4110ad80d24d552f0c738ef3cad2016))
+* add haki and character debuts ([8091fa9](https://github.com/akanyane/one-piece-api/commit/8091fa91e70f775182f746795181c796750af253))
+
 ## [0.28.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.27.0...one-piece-api-v0.28.0) (2026-11-30)
 
 
