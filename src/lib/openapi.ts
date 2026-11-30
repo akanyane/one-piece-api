@@ -104,20 +104,30 @@ function releaseOperations(opts: {
   schema: string;
   example: string;
   exampleNumber: number;
+  /** Extra list filters; the list then also documents 400. */
+  filters?: object[];
+  /** Overrides the default "in release order" list description. */
+  listDescription?: string;
+  /** What the number in the path means, when not "its number". */
+  numberNote?: string;
 }) {
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   return {
     [`/api/${opts.resource}`]: listOperation({
       operationId: `list${cap(opts.schema)}s`,
       summary: `List ${opts.plural}`,
-      description: `${cap(opts.plural)} in release order (\`number\` ascending). Search titles with \`q\`.`,
+      description:
+        opts.listDescription ??
+        `${cap(opts.plural)} in release order (\`number\` ascending). Search titles with \`q\`.`,
       tag: opts.tag,
       schema: opts.schema,
+      validates: Boolean(opts.filters?.length),
       extraParams: [
         searchParam(
           "Filter by English, Japanese or romaji title.",
           opts.example,
         ),
+        ...(opts.filters ?? []),
       ],
     }),
     [`/api/${opts.resource}/{id}`]: {
@@ -131,7 +141,7 @@ function releaseOperations(opts: {
             name: "id",
             in: "path",
             required: true,
-            description: `UUID of the ${opts.singular}, or its number (a positive integer).`,
+            description: `UUID of the ${opts.singular}, or ${opts.numberNote ?? "its number"} (a positive integer).`,
             schema: {
               oneOf: [
                 { type: "string", format: "uuid" },
@@ -156,6 +166,28 @@ function releaseOperations(opts: {
 }
 
 /** Columns every release schema shares. */
+/** `?arc=` on chapters and episodes. */
+const arcFilter = {
+  name: "arc",
+  in: "query",
+  description:
+    "Only items in this arc: its UUID (from `/api/arcs`, works for filler arcs too) or a canon arc's number (`31` = Wano Country Arc). Anything else answers 400.",
+  schema: { type: "string" },
+  example: "31",
+};
+
+/** The arc embedded in chapters and episodes. */
+const arcLink = {
+  arc_id: nullable("string", {
+    format: "uuid",
+    description: "The arc this belongs to; `null` for standalone filler.",
+  }),
+  arc: {
+    oneOf: [ref("ArcRef"), { type: "null" }],
+    description: "Summary of the arc, same as `arc_id`.",
+  },
+};
+
 const releaseBase = {
   id: { type: "string", format: "uuid" },
   created_at: { type: "string", format: "date-time" },
@@ -169,7 +201,7 @@ export const openApiSpec = {
     title: "One Piece API",
     version: "1.0.0",
     description:
-      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, and the release catalog (manga chapters and volumes, anime episodes, movies). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
+      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
     license: {
       name: "MIT",
       url: "https://github.com/akanyane/one-piece-api/blob/main/LICENSE",
@@ -197,6 +229,11 @@ export const openApiSpec = {
     { name: "Volumes", description: "Manga volumes (tankōbon)." },
     { name: "Episodes", description: "Anime episodes." },
     { name: "Movies", description: "Theatrical films." },
+    {
+      name: "Arcs",
+      description:
+        "Story arcs: canon arcs in story order and anime-only filler arcs.",
+    },
     { name: "Meta", description: "Discovery endpoints." },
   ],
   paths: {
@@ -393,6 +430,7 @@ export const openApiSpec = {
       schema: "Chapter",
       example: "romance dawn",
       exampleNumber: 1000,
+      filters: [arcFilter],
     }),
     ...releaseOperations({
       resource: "volumes",
@@ -411,6 +449,7 @@ export const openApiSpec = {
       schema: "Episode",
       example: "luffy",
       exampleNumber: 1000,
+      filters: [arcFilter],
     }),
     ...releaseOperations({
       resource: "movies",
@@ -420,6 +459,26 @@ export const openApiSpec = {
       schema: "Movie",
       example: "film red",
       exampleNumber: 15,
+    }),
+    ...releaseOperations({
+      resource: "arcs",
+      singular: "arc",
+      plural: "arcs",
+      tag: "Arcs",
+      schema: "Arc",
+      example: "wano",
+      exampleNumber: 31,
+      numberNote: "a canon arc's number",
+      listDescription:
+        "Story arcs in anime order (by first episode), so filler arcs sit between the canon arcs they aired with. Canon arcs have a `number` in story order; filler arcs have `number: null`. Filter with `type`; search names with `q`.",
+      filters: [
+        {
+          name: "type",
+          in: "query",
+          description: "Only canon or only filler (anime-only) arcs.",
+          schema: { type: "string", enum: ["canon", "filler"] },
+        },
+      ],
     }),
   },
   components: {
@@ -711,6 +770,7 @@ export const openApiSpec = {
         type: "object",
         properties: {
           ...releaseBase,
+          ...arcLink,
           release_date: nullable("string", {
             format: "date",
             description: "Weekly Shōnen Jump release in Japan.",
@@ -741,6 +801,7 @@ export const openApiSpec = {
         type: "object",
         properties: {
           ...releaseBase,
+          ...arcLink,
           air_date: nullable("string", {
             format: "date",
             description: "Original broadcast in Japan.",
@@ -756,6 +817,45 @@ export const openApiSpec = {
             format: "date",
             description: "Theatrical release in Japan.",
             example: "2022-08-06",
+          }),
+        },
+      },
+      ArcRef: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          number: nullable("integer", { minimum: 1 }),
+          name: ref("LocalizedName"),
+          type: { type: "string", enum: ["canon", "filler"] },
+        },
+      },
+      Arc: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          created_at: { type: "string", format: "date-time" },
+          slug: { type: "string", example: "wano-country" },
+          number: nullable("integer", {
+            minimum: 1,
+            description:
+              "Story order of a canon arc (Romance Dawn = 1); `null` for filler arcs.",
+          }),
+          name: ref("LocalizedName"),
+          type: { type: "string", enum: ["canon", "filler"] },
+          saga: nullable("string", {
+            example: "Wano Country Saga",
+            description: "The saga a canon arc belongs to; `null` for filler.",
+          }),
+          chapter_start: nullable("integer"),
+          chapter_end: nullable("integer", {
+            description: "`null` while the arc is running (or for filler).",
+          }),
+          volume_start: nullable("integer"),
+          volume_end: nullable("integer"),
+          episode_start: nullable("integer"),
+          episode_end: nullable("integer", {
+            description:
+              "Outer bound: filler episodes in between belong to other arcs or none. Use `/api/episodes?arc=` for the exact list.",
           }),
         },
       },

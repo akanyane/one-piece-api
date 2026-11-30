@@ -136,6 +136,7 @@ const RELEASE_BASE_DEFS = [
 
 const CHAPTER_FIELD_DEFS: FieldDef<keyof Tables<"chapters">>[] = [
   ...RELEASE_BASE_DEFS,
+  { key: "arc_id", type: "string | null", notes: "FK → arcs.id" },
   {
     key: "release_date",
     type: "string | null",
@@ -162,8 +163,17 @@ const VOLUME_FIELD_DEFS: FieldDef<keyof Tables<"volumes">>[] = [
   },
 ];
 
+const ARC_LINK_DEFS = [
+  {
+    key: "arc_id",
+    type: "string | null",
+    notes: "FK → arcs.id; null for standalone filler",
+  },
+] as const;
+
 const EPISODE_FIELD_DEFS: FieldDef<keyof Tables<"episodes">>[] = [
   ...RELEASE_BASE_DEFS,
+  ...ARC_LINK_DEFS,
   {
     key: "air_date",
     type: "string | null",
@@ -180,6 +190,49 @@ const MOVIE_FIELD_DEFS: FieldDef<keyof Tables<"movies">>[] = [
   },
 ];
 
+const ARC_FIELD_DEFS: FieldDef<keyof Tables<"arcs">>[] = [
+  { key: "id", type: "string", notes: "UUID primary key" },
+  { key: "created_at", type: "string", notes: "ISO 8601 timestamp" },
+  { key: "slug", type: "string", notes: "Stable key, e.g. wano-country" },
+  {
+    key: "number",
+    type: "number | null",
+    notes:
+      "Canon story order (Romance Dawn = 1), also accepted in the path; null for filler",
+  },
+  {
+    key: "name",
+    type: "object",
+    notes: "CharacterNameJson shape; jp/romaji only where the wiki has them",
+  },
+  { key: "type", type: "string", notes: "canon or filler (anime-only)" },
+  { key: "saga", type: "string | null", notes: "e.g. Wano Country Saga" },
+  { key: "chapter_start", type: "number | null" },
+  {
+    key: "chapter_end",
+    type: "number | null",
+    notes: "null while the arc is running",
+  },
+  { key: "volume_start", type: "number | null" },
+  { key: "volume_end", type: "number | null" },
+  { key: "episode_start", type: "number | null" },
+  {
+    key: "episode_end",
+    type: "number | null",
+    notes: "Outer bound; use /api/episodes?arc= for the exact list",
+  },
+];
+
+/** The `arc` object embedded in chapters and episodes. */
+export const ARC_RELATION_FIELDS: ApiFieldRow[] = [
+  {
+    field: "arc",
+    type: "object | null",
+    notes: "Embedded arc summary: id, number, name, type",
+  },
+];
+
+export const ARC_FIELDS = toRows(ARC_FIELD_DEFS);
 export const CHAPTER_FIELDS = toRows(CHAPTER_FIELD_DEFS);
 export const VOLUME_FIELDS = toRows(VOLUME_FIELD_DEFS);
 export const EPISODE_FIELDS = toRows(EPISODE_FIELD_DEFS);

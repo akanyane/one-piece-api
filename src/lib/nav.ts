@@ -8,6 +8,7 @@ import {
   Library,
   type LucideIcon,
   MapPin,
+  Route,
   Sailboat,
   Terminal,
   Tv,
@@ -89,6 +90,12 @@ export const STORY_NAV: NavItem[] = [
     label: "Movies",
     icon: Clapperboard,
     blurb: "The theatrical films, from 2000 to Film: Red.",
+  },
+  {
+    href: "/arcs",
+    label: "Arcs",
+    icon: Route,
+    blurb: "Every story arc by saga, plus the anime-only fillers.",
   },
 ];
 

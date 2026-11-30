@@ -62,6 +62,54 @@ export type Database = {
         }
         Relationships: []
       }
+      arcs: {
+        Row: {
+          chapter_end: number | null
+          chapter_start: number | null
+          created_at: string
+          episode_end: number | null
+          episode_start: number | null
+          id: string
+          name: Json
+          number: number | null
+          saga: string | null
+          slug: string
+          type: string
+          volume_end: number | null
+          volume_start: number | null
+        }
+        Insert: {
+          chapter_end?: number | null
+          chapter_start?: number | null
+          created_at?: string
+          episode_end?: number | null
+          episode_start?: number | null
+          id?: string
+          name: Json
+          number?: number | null
+          saga?: string | null
+          slug: string
+          type: string
+          volume_end?: number | null
+          volume_start?: number | null
+        }
+        Update: {
+          chapter_end?: number | null
+          chapter_start?: number | null
+          created_at?: string
+          episode_end?: number | null
+          episode_start?: number | null
+          id?: string
+          name?: Json
+          number?: number | null
+          saga?: string | null
+          slug?: string
+          type?: string
+          volume_end?: number | null
+          volume_start?: number | null
+        }
+        Relationships: []
+      }
       bounties: {
         Row: {
           amount: number | null
@@ -96,6 +144,7 @@ export type Database = {
       }
       chapters: {
         Row: {
+          arc_id: string | null
           created_at: string
           id: string
           name: Json
@@ -103,6 +152,7 @@ export type Database = {
           release_date: string | null
         }
         Insert: {
+          arc_id?: string | null
           created_at?: string
           id?: string
           name: Json
@@ -110,13 +160,22 @@ export type Database = {
           release_date?: string | null
         }
         Update: {
+          arc_id?: string | null
           created_at?: string
           id?: string
           name?: Json
           number?: number
           release_date?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chapters_arc_id_fkey"
+            columns: ["arc_id"]
+            isOneToOne: false
+            referencedRelation: "arcs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       character_affiliations: {
         Row: {
@@ -267,6 +326,7 @@ export type Database = {
       }
       episodes: {
         Row: {
+          arc_id: string | null
           air_date: string | null
           created_at: string
           id: string
@@ -274,6 +334,7 @@ export type Database = {
           number: number
         }
         Insert: {
+          arc_id?: string | null
           air_date?: string | null
           created_at?: string
           id?: string
@@ -281,13 +342,22 @@ export type Database = {
           number: number
         }
         Update: {
+          arc_id?: string | null
           air_date?: string | null
           created_at?: string
           id?: string
           name?: Json
           number?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "episodes_arc_id_fkey"
+            columns: ["arc_id"]
+            isOneToOne: false
+            referencedRelation: "arcs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       islands: {
         Row: {

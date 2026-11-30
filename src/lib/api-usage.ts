@@ -1,3 +1,4 @@
+import { RELEASE_NUMBER } from "@/lib/api-release-params";
 import { isUuid } from "@/lib/uuid";
 
 /**
@@ -22,6 +23,7 @@ const KNOWN_PATHS = new Set([
   "/api/volumes",
   "/api/episodes",
   "/api/movies",
+  "/api/arcs",
   "/openapi.json",
 ]);
 
@@ -31,8 +33,8 @@ const NUMBERED = new Set([
   "/api/volumes",
   "/api/episodes",
   "/api/movies",
+  "/api/arcs",
 ]);
-const RELEASE_NUMBER = /^[1-9]\d{0,5}$/;
 
 /**
  * Collapses ids into a template and buckets unknown paths, so scrapers probing
@@ -115,15 +117,16 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
   "/api/ships": ["page", "limit", "q"],
   "/api/islands": ["page", "limit", "q"],
   "/api/affiliations": ["page", "limit", "q"],
-  "/api/chapters": ["page", "limit", "q"],
+  "/api/chapters": ["page", "limit", "q", "arc"],
   "/api/volumes": ["page", "limit", "q"],
-  "/api/episodes": ["page", "limit", "q"],
+  "/api/episodes": ["page", "limit", "q", "arc"],
   "/api/movies": ["page", "limit", "q"],
+  "/api/arcs": ["page", "limit", "q", "type"],
 };
 /** Accepted aliases of `q`; recorded under their own name to see how often they're used. */
 const SEARCH_ALIASES = ["search", "name"];
 const MAX_PARAMS = 8;
-const ID_PARAMS = new Set(["affiliation", "devilFruit"]);
+const ID_PARAMS = new Set(["affiliation", "devilFruit", "arc"]);
 
 export type ParamUse = { param: string; value: string };
 

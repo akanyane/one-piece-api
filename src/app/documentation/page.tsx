@@ -17,6 +17,8 @@ import {
   AFFILIATION_DETAIL_FIELDS,
   AFFILIATION_FIELDS,
   type ApiFieldRow,
+  ARC_FIELDS,
+  ARC_RELATION_FIELDS,
   BOUNTY_FIELDS,
   CHAPTER_FIELDS,
   CHARACTER_FIELDS,
@@ -54,14 +56,27 @@ export const metadata: Metadata = {
   },
 };
 
-const RELEASE_DOCS = [
+const ARC_FILTER_NOTE =
+  "Filter by arc with ?arc= — a canon arc number (?arc=31 is Wano Country) or any arc's UUID. Each item embeds its arc as `arc`.";
+
+const RELEASE_DOCS: {
+  title: string;
+  description: string;
+  resource: string;
+  noun: string;
+  example: number;
+  fields: ApiFieldRow[];
+  note?: string;
+  order?: string;
+}[] = [
   {
     title: "Chapters",
     description: "Every released manga chapter, in order.",
     resource: "chapters",
     noun: "chapter",
     example: 1000,
-    fields: CHAPTER_FIELDS,
+    fields: [...CHAPTER_FIELDS, ...ARC_RELATION_FIELDS],
+    note: ARC_FILTER_NOTE,
   },
   {
     title: "Volumes",
@@ -77,7 +92,8 @@ const RELEASE_DOCS = [
     resource: "episodes",
     noun: "episode",
     example: 1000,
-    fields: EPISODE_FIELDS,
+    fields: [...EPISODE_FIELDS, ...ARC_RELATION_FIELDS],
+    note: ARC_FILTER_NOTE,
   },
   {
     title: "Movies",
@@ -86,6 +102,18 @@ const RELEASE_DOCS = [
     noun: "movie",
     example: 15,
     fields: MOVIE_FIELDS,
+  },
+  {
+    title: "Arcs",
+    description:
+      "Story arcs: canon arcs in story order, plus anime-only filler arcs.",
+    resource: "arcs",
+    noun: "canon arc",
+    example: 31,
+    fields: ARC_FIELDS,
+    order:
+      "Sorted in anime order (by first episode), so filler arcs sit between the canon arcs they aired with.",
+    note: "Filter with ?type=canon or ?type=filler. Filler arcs have no number; fetch them by UUID.",
   },
 ];
 
@@ -96,6 +124,8 @@ function ReleaseCard({
   noun,
   example,
   fields,
+  note,
+  order,
 }: (typeof RELEASE_DOCS)[number]) {
   return (
     <Card>
@@ -112,10 +142,16 @@ function ReleaseCard({
           <EndpointCode>?page=</EndpointCode> /{" "}
           <EndpointCode>?limit=</EndpointCode>, and{" "}
           <EndpointCode>?q=</EndpointCode> to search the title (English,
-          Japanese or romaji). Sorted by <InlineCode>number</InlineCode>, lowest
-          first; the <InlineCode>last</InlineCode> link of the{" "}
-          <InlineCode>Link</InlineCode> header jumps to the newest.
+          Japanese or romaji).{" "}
+          {order ?? (
+            <>
+              Sorted by <InlineCode>number</InlineCode>, lowest first; the{" "}
+              <InlineCode>last</InlineCode> link of the{" "}
+              <InlineCode>Link</InlineCode> header jumps to the newest.
+            </>
+          )}
         </p>
+        {note ? <p>{note}</p> : null}
         <p>
           <strong className="text-foreground">Detail:</strong>{" "}
           <EndpointCode>{`GET /api/${resource}/${example}`}</EndpointCode>{" "}
@@ -378,6 +414,7 @@ export default function DocumentationPage() {
   "volumes": "https://www.onepieceapi.com/api/volumes",
   "episodes": "https://www.onepieceapi.com/api/episodes",
   "movies": "https://www.onepieceapi.com/api/movies",
+  "arcs": "https://www.onepieceapi.com/api/arcs",
   "openapi": "https://www.onepieceapi.com/openapi.json",
   "documentation": "https://www.onepieceapi.com/documentation"
 }`}

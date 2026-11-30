@@ -2,6 +2,8 @@ import {
   AFFILIATION_DETAIL_FIELDS,
   AFFILIATION_FIELDS,
   type ApiFieldRow,
+  ARC_FIELDS,
+  ARC_RELATION_FIELDS,
   BOUNTY_FIELDS,
   CHAPTER_FIELDS,
   CHARACTER_FIELDS,
@@ -67,6 +69,7 @@ const INDEX_FIELDS: ApiFieldRow[] = [
     notes: "URL of the episodes collection",
   },
   { field: "movies", type: "string", notes: "URL of the movies collection" },
+  { field: "arcs", type: "string", notes: "URL of the arcs collection" },
 ];
 
 const PAGINATION_PARAMS: PlaygroundParam[] = [
@@ -219,8 +222,9 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
     params: [
       ...PAGINATION_PARAMS,
       { name: "q", placeholder: "romance dawn", hint: "title search" },
+      { name: "arc", placeholder: "31, or an arc uuid", hint: "arc filter" },
     ],
-    fields: CHAPTER_FIELDS,
+    fields: [...CHAPTER_FIELDS, ...ARC_RELATION_FIELDS],
   },
   {
     id: "chapter",
@@ -232,7 +236,7 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
     params: [
       { name: "id", placeholder: "1000, or a uuid", hint: "path param" },
     ],
-    fields: CHAPTER_FIELDS,
+    fields: [...CHAPTER_FIELDS, ...ARC_RELATION_FIELDS],
   },
   {
     id: "volumes",
@@ -259,8 +263,9 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
     params: [
       ...PAGINATION_PARAMS,
       { name: "q", placeholder: "luffy", hint: "title search" },
+      { name: "arc", placeholder: "31, or an arc uuid", hint: "arc filter" },
     ],
-    fields: EPISODE_FIELDS,
+    fields: [...EPISODE_FIELDS, ...ARC_RELATION_FIELDS],
   },
   {
     id: "movies",
@@ -274,6 +279,21 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       { name: "q", placeholder: "film", hint: "title search" },
     ],
     fields: MOVIE_FIELDS,
+  },
+  {
+    id: "arcs",
+    label: "/api/arcs",
+    path: "/api/arcs",
+    title: "Arcs",
+    figure: "13",
+    description:
+      "Story arcs in anime order: canon arcs numbered in story order, with filler arcs between them.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "wano", hint: "name search" },
+      { name: "type", placeholder: "canon", hint: "canon or filler" },
+    ],
+    fields: ARC_FIELDS,
   },
 ];
 

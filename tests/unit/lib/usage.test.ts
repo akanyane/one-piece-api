@@ -29,6 +29,7 @@ describe("normalizeApiPath", () => {
       "volumes",
       "episodes",
       "movies",
+      "arcs",
     ].flatMap((r) => [
       [`/api/${r}`, `/api/${r}`],
       [`/api/${r}/`, `/api/${r}`],
@@ -37,7 +38,7 @@ describe("normalizeApiPath", () => {
       [`/api/${r}/not-a-uuid`, `/api/${r}/{invalid}`],
     ]),
     // Release routes also take the number; other resources don't.
-    ...["chapters", "volumes", "episodes", "movies"].flatMap((r) => [
+    ...["chapters", "volumes", "episodes", "movies", "arcs"].flatMap((r) => [
       [`/api/${r}/1`, `/api/${r}/{number}`],
       [`/api/${r}/1000/`, `/api/${r}/{number}`],
       [`/api/${r}/999999`, `/api/${r}/{number}`],
@@ -313,5 +314,26 @@ describe("visitorId", () => {
 
   it("is empty without an IP", async () => {
     expect(await visitorId("", "k", "2026-11-26")).toBe("");
+  });
+});
+
+describe("trackedParams on arc filters", () => {
+  it("records the arc filter whole, like other id filters", () => {
+    const id = "637dd95f-248c-42a8-9dc3-9ad4531c1801";
+    expect(
+      trackedParams("/api/chapters", new URLSearchParams(`arc=${id}`)),
+    ).toEqual([{ param: "arc", value: id }]);
+    expect(
+      trackedParams("/api/episodes", new URLSearchParams("arc=31")),
+    ).toEqual([{ param: "arc", value: "31" }]);
+  });
+
+  it("records type on /api/arcs", () => {
+    expect(
+      trackedParams("/api/arcs", new URLSearchParams("type=Filler&page=2")),
+    ).toEqual([
+      { param: "page", value: "2-5" },
+      { param: "type", value: "filler" },
+    ]);
   });
 });

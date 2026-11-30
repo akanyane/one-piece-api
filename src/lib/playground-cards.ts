@@ -84,9 +84,20 @@ export function cardsFor(
       )
     ) {
       subtitle = String(it.release_date ?? it.air_date ?? "");
+      const arc = it.arc as { name?: unknown } | null | undefined;
+      if (arc?.name) add(displayCharacterName(arc.name));
       add(typeof it.number === "number" ? `#${it.number}` : "");
       if (typeof it.chapter_start === "number") {
         add(`ch. ${it.chapter_start}–${it.chapter_end}`);
+      }
+    } else if (endpointId === "arcs") {
+      subtitle = typeof it.saga === "string" ? it.saga : "anime-only filler";
+      add(typeof it.number === "number" ? `#${it.number}` : "filler");
+      if (typeof it.chapter_start === "number") {
+        add(`ch. ${it.chapter_start}–${it.chapter_end ?? "…"}`);
+      }
+      if (typeof it.episode_start === "number") {
+        add(`ep. ${it.episode_start}–${it.episode_end ?? "…"}`);
       }
     } else if (endpointId === "affiliations") {
       subtitle =

@@ -109,6 +109,12 @@ const RESOURCES = [
     hit: "film",
     matches: (i: Item, q: string) => nameMatches(i.name, q),
   },
+  {
+    path: "/api/arcs",
+    schema: "Arc",
+    hit: "wano",
+    matches: (i: Item, q: string) => nameMatches(i.name, q),
+  },
 ] as const;
 
 const RELEASES = ["chapters", "volumes", "episodes", "movies"] as const;
@@ -183,6 +189,7 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       expect(res.status).toBe(200);
       expect(Object.keys(body as object).sort()).toEqual([
         "affiliations",
+        "arcs",
         "bounties",
         "chapters",
         "characters",
@@ -301,6 +308,47 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       const missing = await get(`/api/${resource}/999999`);
       expect(missing.res.status).toBe(404);
       expect(missing.body).toEqual({ error: "Not found" });
+    });
+  });
+
+  describe("arcs", () => {
+    it("canon arcs are numbered 1..N in story order, by chapter", async () => {
+      const { res, body } = await get("/api/arcs?type=canon&limit=100");
+      expect(res.status).toBe(200);
+      const arcs = body as Item[];
+      expect(arcs.length).toBeGreaterThan(30);
+      expect(arcs.map((a) => a.number)).toEqual(arcs.map((_, i) => i + 1));
+      const starts = arcs.map((a) => a.chapter_start as number);
+      expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    });
+
+    it("filler arcs have no number and no chapters", async () => {
+      const { body } = await get("/api/arcs?type=filler&limit=100");
+      for (const arc of body as Item[]) {
+        expect(arc.number).toBeNull();
+        expect(arc.chapter_start).toBeNull();
+        expect(arc.type).toBe("filler");
+      }
+    });
+
+    it("?arc=<number> and ?arc=<uuid> list the same chapters, inside the arc's range", async () => {
+      const arc = (await get("/api/arcs/31")).body as Item;
+      const byNumber = await get("/api/chapters?arc=31&limit=100");
+      const byId = await get(`/api/chapters?arc=${arc.id}&limit=100`);
+      expect(byNumber.body).toEqual(byId.body);
+      for (const ch of byNumber.body as Item[]) {
+        expect((ch.arc as Item).id).toBe(arc.id);
+        expect(ch.number).toBeGreaterThanOrEqual(arc.chapter_start as number);
+        expect(ch.number).toBeLessThanOrEqual(arc.chapter_end as number);
+      }
+      expect(Number(byNumber.res.headers.get("x-total-count"))).toBe(
+        (arc.chapter_end as number) - (arc.chapter_start as number) + 1,
+      );
+    });
+
+    it("400 for a bad arc or type", async () => {
+      expect((await get("/api/chapters?arc=abc")).res.status).toBe(400);
+      expect((await get("/api/arcs?type=movie")).res.status).toBe(400);
     });
   });
 

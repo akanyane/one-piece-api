@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-6BA539)](https://www.onepieceapi.com/openapi.json)
 
-A free REST API for the **One Piece** manga and anime: characters, devil fruits, bounties, ships, islands and affiliations, plus every manga chapter and volume, anime episode and movie, with names in English, Japanese and romaji, plus images.
+A free REST API for the **One Piece** manga and anime: characters, devil fruits, bounties, ships, islands and affiliations, plus every manga chapter and volume, anime episode, movie and story arc, with names in English, Japanese and romaji, plus images.
 
 - **No API key, no sign-up.** Just send a `GET`.
 - **CORS enabled.** Call it straight from a browser app.
@@ -55,7 +55,8 @@ for fruit in fruits:
 | `GET` | [`/api/volumes`](https://www.onepieceapi.com/api/volumes) | Manga volumes and the chapter range each one collects |
 | `GET` | [`/api/episodes`](https://www.onepieceapi.com/api/episodes) | Anime episodes in order, with title and air date |
 | `GET` | [`/api/movies`](https://www.onepieceapi.com/api/movies) | Theatrical films, numbered by release date |
-| `GET` | `/api/{resource}/{id}` | One item by UUID, for any resource above (e.g. `/api/ships/{id}`). Chapters, volumes, episodes and movies also take their number: `/api/chapters/1000` |
+| `GET` | [`/api/arcs`](https://www.onepieceapi.com/api/arcs) | Story arcs: canon (numbered, with saga) and filler. Chapters and episodes take `?arc=31` |
+| `GET` | `/api/{resource}/{id}` | One item by UUID, for any resource above (e.g. `/api/ships/{id}`). Chapters, volumes, episodes, movies and canon arcs also take their number: `/api/chapters/1000` |
 | `GET` | [`/openapi.json`](https://www.onepieceapi.com/openapi.json) | OpenAPI 3.1 description of all of the above |
 
 ### Query parameters
@@ -174,17 +175,17 @@ Responses are cached for 60 seconds, but after a quiet period the first request 
 
 ```bash
 pnpm revalidate                    # every resource
-pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies
+pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs
 ```
 
 This calls `POST /internal/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` (it targets production unless `API_BASE_URL` is set). Each cache entry is tagged with every table it reads, so purging `devil-fruits` also refreshes the characters that embed them. The CDN can keep serving its copy for up to another 60 seconds.
 
-### Syncing chapters, volumes, episodes and movies
+### Syncing chapters, volumes, episodes, movies and arcs
 
 New chapters and episodes come out every week. Pull them from the [One Piece Wiki](https://onepiece.fandom.com):
 
 ```bash
-pnpm sync:releases                     # all four
+pnpm sync:releases                     # all five (arcs last: they link chapters and episodes)
 pnpm sync:releases chapters,episodes   # or only some
 pnpm sync:releases --dry-run           # fetch and report, write nothing
 ```

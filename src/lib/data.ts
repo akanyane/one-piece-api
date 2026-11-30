@@ -1,4 +1,4 @@
-import type { PostgrestError } from "@supabase/supabase-js";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { clampLimit, clampPage } from "@/lib/api-params";
 import type { BountySort } from "@/lib/bounties-catalog-url";
@@ -25,6 +25,7 @@ export const CACHE_TAGS = [
   "volumes",
   "episodes",
   "movies",
+  "arcs",
 ] as const;
 export type CacheTag = (typeof CACHE_TAGS)[number];
 
@@ -523,47 +524,113 @@ export const getIslandById = unstable_cache(fetchIslandById, ["island-by-id"], {
   tags: ["islands"],
 });
 
-/** Release catalogs keyed by their official number (chapter 1, episode 1, …). */
+/**
+ * Release catalogs keyed by their official number (chapter 1, episode 1, …),
+ * plus story arcs (canon arcs are numbered in story order; filler arcs have
+ * no number).
+ */
 export const RELEASE_TABLES = [
   "chapters",
   "volumes",
   "episodes",
   "movies",
+  "arcs",
 ] as const;
 export type ReleaseTable = (typeof RELEASE_TABLES)[number];
+
+/** Chapters and episodes belong to an arc and embed it as `arc`. */
+const IN_ARC = new Set<ReleaseTable>(["chapters", "episodes"]);
+const ARC_EMBED = "arc:arcs(id, number, name, type)";
+
+/**
+ * The release queries pick their table and select at runtime, which the
+ * generated types can't follow (they'd intersect five tables' columns). Rows
+ * are passed through unchanged, so these use the untyped client.
+ */
+const releaseDb = supabase as unknown as SupabaseClient;
+
+export type ArcRef = { id: string } | { number: number };
 
 export type GetReleasesParams = {
   page: number;
   limit: number;
   q?: string;
+  /** Chapters and episodes: only those in this arc. */
+  arc?: ArcRef;
+  /** Arcs: only canon or only filler arcs. */
+  type?: "canon" | "filler";
   /** Site catalog only: highest number first (the public API keeps release order). */
   newestFirst?: boolean;
 };
 
+/**
+ * `*` plus the embedded arc. Filtering by arc *number* adds an inner-joined,
+ * filter-only copy (`arc_filter`), so rows without an arc still list when
+ * there is no filter; it is stripped from the response.
+ */
+function releaseSelect(table: ReleaseTable, arc?: ArcRef): string {
+  if (!IN_ARC.has(table)) return "*";
+  return arc && "number" in arc
+    ? `*, ${ARC_EMBED}, arc_filter:arcs!inner(number)`
+    : `*, ${ARC_EMBED}`;
+}
+
+type ReleaseRow = Record<string, unknown>;
+
+function withoutArcFilter(row: ReleaseRow): ReleaseRow {
+  if (!("arc_filter" in row)) return row;
+  const { arc_filter: _filter, ...rest } = row;
+  return rest;
+}
+
 async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
   const page = clampPage(params.page);
   const limit = clampLimit(params.limit);
+  const ascending = !params.newestFirst;
 
-  // In release order. `number` is unique, so it needs no id tie-breaker.
   const build = (head = false) => {
-    let query = supabase
+    let query = releaseDb
       .from(table)
-      .select("*", { count: "exact", head })
-      .order("number", { ascending: !params.newestFirst });
+      .select<string, ReleaseRow>(releaseSelect(table, params.arc), {
+        count: "exact",
+        head,
+      });
+    // Arcs in anime order, which interleaves filler arcs with canon ones;
+    // every other table by its unique number (no tie-breaker needed).
+    query =
+      table === "arcs"
+        ? query
+            .order("episode_start", { ascending, nullsFirst: false })
+            .order("chapter_start", { ascending, nullsFirst: false })
+            .order("id", BY_ID)
+        : query.order("number", { ascending });
     if (params.q) query = query.or(nameFilter(params.q));
+    if (params.arc) {
+      query =
+        "id" in params.arc
+          ? query.eq("arc_id", params.arc.id)
+          : query.eq("arc_filter.number", params.arc.number);
+    }
+    if (params.type) query = query.eq("type", params.type);
     return query;
   };
 
-  return pageWithTotal(
+  const result = await pageWithTotal(
     build().range((page - 1) * limit, page * limit - 1),
     () => build(true),
   );
+  return {
+    ...result,
+    data: result.data.map(withoutArcFilter),
+  };
 }
 
 export type ReleaseKey = { id: string } | { number: number };
 
 async function fetchRelease(table: ReleaseTable, key: ReleaseKey) {
-  const query = supabase.from(table).select("*");
+  const query = releaseDb
+    .from(table)
+    .select<string, ReleaseRow>(releaseSelect(table));
   const { data, error } = await ("id" in key
     ? query.eq("id", key.id)
     : query.eq("number", key.number)
@@ -572,23 +639,29 @@ async function fetchRelease(table: ReleaseTable, key: ReleaseKey) {
   return data;
 }
 
-/** One cache pair per table, so purging `chapters` leaves episodes alone. */
+/**
+ * One cache pair per table, so purging `chapters` leaves episodes alone.
+ * Chapters and episodes embed their arc, so they also carry the `arcs` tag.
+ */
 const releaseCaches = Object.fromEntries(
-  RELEASE_TABLES.map((table) => [
-    table,
-    {
-      list: unstable_cache(
-        (params: GetReleasesParams) => fetchReleases(table, params),
-        [`${table}-list`],
-        { revalidate: REVALIDATE_SECONDS, tags: [table] },
-      ),
-      one: unstable_cache(
-        (key: ReleaseKey) => fetchRelease(table, key),
-        [`${table}-by-key`],
-        { revalidate: REVALIDATE_SECONDS, tags: [table] },
-      ),
-    },
-  ]),
+  RELEASE_TABLES.map((table) => {
+    const tags = IN_ARC.has(table) ? [table, "arcs"] : [table];
+    return [
+      table,
+      {
+        list: unstable_cache(
+          (params: GetReleasesParams) => fetchReleases(table, params),
+          [`${table}-list`],
+          { revalidate: REVALIDATE_SECONDS, tags },
+        ),
+        one: unstable_cache(
+          (key: ReleaseKey) => fetchRelease(table, key),
+          [`${table}-by-key`],
+          { revalidate: REVALIDATE_SECONDS, tags },
+        ),
+      },
+    ];
+  }),
 ) as Record<
   ReleaseTable,
   {
@@ -597,7 +670,7 @@ const releaseCaches = Object.fromEntries(
   }
 >;
 
-/** Cached release list (chapters, volumes, episodes or movies), lowest number first. */
+/** Cached release list (chapters, volumes, episodes, movies or arcs), in release order. */
 export function getReleases(table: ReleaseTable, params: GetReleasesParams) {
   return releaseCaches[table].list(params);
 }

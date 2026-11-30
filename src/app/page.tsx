@@ -80,7 +80,16 @@ const STAT_FOR_HREF: Record<string, keyof Stats> = {
   "/volumes": "volumes",
   "/episodes": "episodes",
   "/movies": "movies",
+  "/arcs": "arcs",
 };
+
+/**
+ * Count for a nav section. `?? 0` because a cached stats entry can predate a
+ * newly added resource (the cache key doesn't change when a table is added).
+ */
+function statFor(stats: Stats, href: string): number {
+  return stats[STAT_FOR_HREF[href]] ?? 0;
+}
 
 const FEATURES = [
   {
@@ -214,7 +223,8 @@ export default async function Home() {
               className="mx-auto max-w-6xl px-4 md:px-8"
             >
               <Reveal>
-                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-5 [&>div]:bg-card/90">
+                {/* 11 resources: the last cell spans two columns so every row fills at 2, 4 and 6 columns. */}
+                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-4 lg:grid-cols-6 [&>div]:bg-card/90 [&>div:last-child]:col-span-2">
                   {CATALOG_NAV.map(({ href, label, icon: Icon }) => (
                     <div
                       className="flex flex-col gap-1 p-5 backdrop-blur-md"
@@ -225,7 +235,7 @@ export default async function Home() {
                         {label}
                       </dt>
                       <dd className="font-display text-3xl font-medium tracking-tight text-foreground">
-                        <CountUp to={stats[STAT_FOR_HREF[href]]} />
+                        <CountUp to={statFor(stats, href)} />
                       </dd>
                     </div>
                   ))}
@@ -289,7 +299,7 @@ export default async function Home() {
                 Grand Line · Catalog
               </p>
               <h2 className="mt-2 max-w-xl font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">
-                Ten resources, all browsable right here
+                Every resource, browsable right here
               </h2>
             </Reveal>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -315,9 +325,7 @@ export default async function Home() {
                             /api{href}
                             {stats ? (
                               <span className="ml-2 rounded-full bg-secondary px-1.5 py-0.5 text-[0.65rem] text-secondary-foreground">
-                                {stats[STAT_FOR_HREF[href]].toLocaleString(
-                                  "en-US",
-                                )}
+                                {statFor(stats, href).toLocaleString("en-US")}
                               </span>
                             ) : null}
                           </p>
