@@ -21,8 +21,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { parseArc } from "@/lib/api-release-params";
 import { parseNameQuery } from "@/lib/characters-catalog-url";
-import { getReleases, type ReleaseTable } from "@/lib/data";
+import {
+  type ArcRef,
+  getRelease,
+  getReleases,
+  type ReleaseTable,
+} from "@/lib/data";
 import {
   catalogHref,
   formatReleaseDate,
@@ -38,7 +44,18 @@ export type ReleaseRow = {
   air_date?: string | null;
   chapter_start?: number | null;
   chapter_end?: number | null;
+  /** Chapters and episodes: the arc they belong to. */
+  arc?: {
+    id: string;
+    number: number | null;
+    name: ReleaseRow["name"];
+    type: string;
+  } | null;
 };
+
+/** `?arc=` value for an arc: its canon number when it has one, else its UUID. */
+export const arcParam = (arc: { id: string; number: number | null }) =>
+  arc.number !== null ? String(arc.number) : arc.id;
 
 type Config = {
   title: string;
@@ -53,7 +70,10 @@ type Config = {
   placeholder: string;
 };
 
-export const RELEASE_CONFIG: Record<ReleaseTable, Config> = {
+/** Tables with a flat catalog page here; arcs have their own page (grouped by saga). */
+export type CatalogTable = Exclude<ReleaseTable, "arcs">;
+
+export const RELEASE_CONFIG: Record<CatalogTable, Config> = {
   chapters: {
     title: "Chapters",
     eyebrow: "Weekly Shōnen Jump · Manga",
@@ -104,7 +124,7 @@ export const RELEASE_CONFIG: Record<ReleaseTable, Config> = {
   },
 };
 
-export function releaseMetadata(kind: ReleaseTable): Metadata {
+export function releaseMetadata(kind: CatalogTable): Metadata {
   const { title, description } = RELEASE_CONFIG[kind];
   return {
     title,
@@ -125,15 +145,16 @@ export type ReleaseSearchParams = Promise<{
   limit?: string;
   q?: string;
   order?: string;
+  arc?: string;
 }>;
 
 async function load(
-  kind: ReleaseTable,
+  kind: CatalogTable,
   params: Parameters<typeof getReleases>[1],
 ) {
   try {
     const { data, count } = await getReleases(kind, params);
-    return { ok: true as const, data: data as ReleaseRow[], count };
+    return { ok: true as const, data: data as unknown as ReleaseRow[], count };
   } catch {
     return { ok: false as const };
   }
@@ -147,7 +168,7 @@ export async function ReleaseCatalogPage({
   kind,
   searchParams,
 }: {
-  kind: ReleaseTable;
+  kind: CatalogTable;
   searchParams: ReleaseSearchParams;
 }) {
   const config = RELEASE_CONFIG[kind];
@@ -160,14 +181,30 @@ export async function ReleaseCatalogPage({
     sp.order === "newest" || sp.order === "oldest"
       ? sp.order
       : config.defaultOrder;
-  const state = { page, limit, q, order };
+  // Chapters and episodes can be narrowed to one arc (?arc=31 or a UUID);
+  // a malformed value is ignored rather than erroring the page.
+  const parsedArc =
+    (kind === "chapters" || kind === "episodes") && sp.arc
+      ? parseArc(new URLSearchParams({ arc: sp.arc }))
+      : {};
+  const arc: ArcRef | undefined =
+    "arc" in parsedArc ? parsedArc.arc : undefined;
+  const state = {
+    page,
+    limit,
+    q,
+    order,
+    arc: arc ? ("id" in arc ? arc.id : String(arc.number)) : undefined,
+  };
   const href = (patch: Partial<typeof state>) =>
     catalogHref(kind, { ...state, ...patch }, config);
 
-  const [result, latest] = await Promise.all([
-    load(kind, { page, limit, q, newestFirst: order === "newest" }),
+  const [result, latest, arcRow] = await Promise.all([
+    load(kind, { page, limit, q, arc, newestFirst: order === "newest" }),
     load(kind, { page: 1, limit: 1, newestFirst: true }),
+    arc ? getRelease("arcs", arc).catch(() => null) : null,
   ]);
+  const arcInfo = arcRow as ArcSummary | null;
   const newest = latest.ok ? latest.data[0] : undefined;
   const total = latest.ok ? latest.count : null;
 
@@ -208,6 +245,14 @@ export async function ReleaseCatalogPage({
 
         <Toolbar config={config} href={href} kind={kind} state={state} />
 
+        {arc ? (
+          <ArcFilterChip
+            arc={arcInfo}
+            clearHref={href({ page: 1, arc: undefined })}
+            kind={kind}
+          />
+        ) : null}
+
         {!result.ok ? (
           <Card className="border-destructive/30 bg-card/90">
             <CardHeader>
@@ -233,7 +278,9 @@ export async function ReleaseCatalogPage({
               <CardTitle>
                 {q
                   ? `No ${config.plural} match “${q}”`
-                  : `No ${config.plural} here`}
+                  : arc
+                    ? `No ${config.plural} in this arc`
+                    : `No ${config.plural} here`}
               </CardTitle>
               <CardDescription>
                 {q
@@ -270,7 +317,12 @@ export async function ReleaseCatalogPage({
             {config.layout === "list" ? (
               <ol className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/80 bg-card/85 shadow-sm backdrop-blur-md">
                 {result.data.map((row) => (
-                  <ReleaseListRow key={row.id} row={row} />
+                  <ReleaseListRow
+                    key={row.id}
+                    kind={kind}
+                    row={row}
+                    showArc={!arc}
+                  />
                 ))}
               </ol>
             ) : (
@@ -350,9 +402,9 @@ function Toolbar({
   state,
   href,
 }: {
-  kind: ReleaseTable;
+  kind: CatalogTable;
   config: Config;
-  state: { limit: number; q?: string; order: ReleaseOrder };
+  state: { limit: number; q?: string; order: ReleaseOrder; arc?: string };
   href: (patch: { page?: number; q?: string; order?: ReleaseOrder }) => string;
 }) {
   return (
@@ -374,6 +426,9 @@ function Toolbar({
           />
           {state.order !== config.defaultOrder ? (
             <input name="order" type="hidden" value={state.order} />
+          ) : null}
+          {state.arc ? (
+            <input name="arc" type="hidden" value={state.arc} />
           ) : null}
           {state.limit !== config.limits[0] ? (
             <input name="limit" type="hidden" value={state.limit} />
@@ -427,7 +482,80 @@ function SecondaryTitle({ row }: { row: ReleaseRow }) {
   );
 }
 
-function ReleaseListRow({ row }: { row: ReleaseRow }) {
+type ArcSummary = {
+  id: string;
+  number: number | null;
+  name: ReleaseRow["name"];
+  type: string;
+  saga?: string | null;
+  chapter_start?: number | null;
+  chapter_end?: number | null;
+  episode_start?: number | null;
+  episode_end?: number | null;
+};
+
+/** "Arc: Wano Country Arc · Wano Country Saga  ✕" above a filtered list. */
+function ArcFilterChip({
+  arc,
+  kind,
+  clearHref,
+}: {
+  arc: ArcSummary | null;
+  kind: CatalogTable;
+  clearHref: string;
+}) {
+  const [start, end] =
+    kind === "chapters"
+      ? [arc?.chapter_start, arc?.chapter_end]
+      : [arc?.episode_start, arc?.episode_end];
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm">
+      <span className="text-[0.65rem] font-medium tracking-[0.2em] text-primary uppercase">
+        Arc
+      </span>
+      <span className="font-medium text-foreground">
+        {arc?.name.en ?? "Unknown arc"}
+      </span>
+      {arc ? (
+        <span className="text-xs text-muted-foreground">
+          {[
+            arc.saga ?? (arc.type === "filler" ? "Anime-only filler" : null),
+            start
+              ? `${kind === "chapters" ? "ch." : "ep."} ${start}–${end ?? "…"}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      ) : null}
+      <span className="ml-auto flex items-center gap-1">
+        <Link
+          className="rounded-full px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+          href="/arcs"
+        >
+          All arcs
+        </Link>
+        <Link
+          aria-label="Clear arc filter"
+          className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          href={clearHref}
+        >
+          <X aria-hidden className="size-3.5" />
+        </Link>
+      </span>
+    </div>
+  );
+}
+
+function ReleaseListRow({
+  row,
+  kind,
+  showArc,
+}: {
+  row: ReleaseRow;
+  kind: CatalogTable;
+  showArc: boolean;
+}) {
   const date = releaseDate(row);
   return (
     <li className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-4 px-4 py-3.5 transition-colors hover:bg-accent/50 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:px-5">
@@ -439,6 +567,14 @@ function ReleaseListRow({ row }: { row: ReleaseRow }) {
           {row.name.en}
         </h2>
         <SecondaryTitle row={row} />
+        {showArc && row.arc ? (
+          <Link
+            className="mt-1.5 inline-flex max-w-full items-center rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-medium text-secondary-foreground transition-colors hover:bg-primary/15"
+            href={`/${kind}?arc=${arcParam(row.arc)}&order=oldest`}
+          >
+            <span className="truncate">{row.arc.name.en}</span>
+          </Link>
+        ) : null}
         {date ? (
           <time
             className="mt-1 block text-xs text-muted-foreground sm:hidden"

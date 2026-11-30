@@ -6,10 +6,18 @@ export type ReleaseOrder = "newest" | "oldest";
  */
 export function catalogHref(
   path: string,
-  state: { page?: number; limit?: number; q?: string; order?: ReleaseOrder },
+  state: {
+    page?: number;
+    limit?: number;
+    q?: string;
+    order?: ReleaseOrder;
+    /** Arc filter as given: a canon arc number or an arc UUID. */
+    arc?: string;
+  },
   defaults: { limits: readonly number[]; defaultOrder: ReleaseOrder },
 ): string {
   const params = new URLSearchParams();
+  if (state.arc) params.set("arc", state.arc);
   if (state.q) params.set("q", state.q);
   if (state.order && state.order !== defaults.defaultOrder) {
     params.set("order", state.order);

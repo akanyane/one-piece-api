@@ -13,6 +13,7 @@ export async function GET() {
     volumes: `${SITE_URL}/api/volumes`,
     episodes: `${SITE_URL}/api/episodes`,
     movies: `${SITE_URL}/api/movies`,
+    arcs: `${SITE_URL}/api/arcs`,
     openapi: `${SITE_URL}/openapi.json`,
     documentation: `${SITE_URL}/documentation`,
   });

@@ -11,7 +11,8 @@
 
 const WIKI_API = "https://onepiece.fandom.com/api.php";
 const USER_AGENT = "one-piece-api-sync/1.0 (+https://www.onepieceapi.com)";
-const ALL = ["chapters", "volumes", "episodes", "movies"];
+// Arcs last: they link the chapters and episodes synced before them.
+const ALL = ["chapters", "volumes", "episodes", "movies", "arcs"];
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -137,9 +138,9 @@ function splitTopLevel(text, sep) {
   return parts;
 }
 
-/** Named fields of the first `{{<name> …}}` infobox, raw wikitext values. */
-function infobox(text, name) {
-  const start = text.indexOf(`{{${name}`);
+/** Positional and named parts of the first `{{<name>|…}}` at or after `from`, or null. */
+function templateParts(text, name, from = 0) {
+  const start = text.indexOf(`{{${name}`, from);
   if (start < 0) return null;
   let depth = 0;
   let end = start;
@@ -154,8 +155,15 @@ function infobox(text, name) {
     }
   }
   const body = text.slice(start + 2 + name.length, end - 1);
+  return splitTopLevel(body, "|").slice(1);
+}
+
+/** Named fields of the first `{{<name> …}}` infobox, raw wikitext values. */
+function infobox(text, name) {
+  const parts = templateParts(text, name);
+  if (!parts) return null;
   const fields = {};
-  for (const part of splitTopLevel(body, "|").slice(1)) {
+  for (const part of parts) {
     const eq = part.indexOf("=");
     if (eq > 0) fields[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
   }
@@ -310,10 +318,199 @@ async function movies() {
   return films.map((f, i) => ({ number: i + 1, ...f }));
 }
 
+/**
+ * "264-290, 293-302 and 304-312, 46 episodes" → [[264, 290], [293, 302], [304, 312]].
+ * An open range ("1126-") ends in null: the arc is still running.
+ */
+function parseRanges(value) {
+  const text = clean(value?.replace(/&nbsp;/g, " "))
+    .replace(/,\s*\d+\s+(chapters?|episodes?|volumes?)\s*$/i, "")
+    .replace(/\band\b/g, ",");
+  const out = [];
+  for (const part of text.split(",")) {
+    const m = part.trim().match(/^(\d+)\s*(?:[-–]\s*(\d+)?)?$/);
+    if (!m) continue;
+    const open = /[-–]\s*$/.test(part.trim());
+    out.push([Number(m[1]), m[2] ? Number(m[2]) : open ? null : Number(m[1])]);
+  }
+  return out;
+}
+
+/** The `{{Nihongo|'''<title>'''|jp|romaji}}` naming this arc; pages hold others too. */
+function arcNihongo(text, title) {
+  for (let at = text.indexOf("{{Nihongo"); at >= 0; ) {
+    const parts = templateParts(text, "Nihongo", at);
+    if (parts && clean(parts[0]) === title) return parts;
+    at = text.indexOf("{{Nihongo", at + 2);
+  }
+  return null;
+}
+
+const bounds = (ranges) => ({
+  start: ranges.length ? ranges[0][0] : null,
+  end: ranges.length ? ranges.at(-1)[1] : null,
+});
+
+/** Canon arcs (numbered in story order) and anime-only filler arcs. */
+async function arcs() {
+  const members = async (cat) =>
+    (
+      await wiki({
+        action: "query",
+        list: "categorymembers",
+        cmtitle: cat,
+        cmnamespace: "0",
+        cmlimit: "200",
+      })
+    ).query.categorymembers.map((m) => m.title);
+  const canon = (await members("Category:Story Arcs")).filter(
+    (t) => t !== "Story Arcs",
+  );
+  const filler = await members("Category:Filler Arcs");
+  const titles = [...canon, ...filler];
+  const texts = await pages([...titles, "Story Arcs"]);
+
+  // Story Arcs page: "===[[East Blue Saga]]===" heads its "====[[… Arc]]====".
+  const sagaOf = new Map();
+  let saga = null;
+  for (const line of (texts.get("Story Arcs") ?? "").split("\n")) {
+    const head = line.match(
+      /^(={3,})\s*\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*=+\s*$/,
+    );
+    if (!head) continue;
+    if (head[1].length === 3) saga = head[2];
+    else if (saga && !sagaOf.has(head[2])) sagaOf.set(head[2], saga);
+  }
+
+  const text = titles
+    .flatMap((t) =>
+      ["ch", "ep", "vol"].map((k) => `${t}@@${k}@@{{Range/auto|${t}|${k}}}`),
+    )
+    .join("\n");
+  const d = await wiki({ action: "expandtemplates", prop: "wikitext", text });
+  const ranges = new Map();
+  for (const line of d.expandtemplates.wikitext.split("\n")) {
+    const [t, k, v] = line.split("@@");
+    if (v !== undefined) ranges.set(`${t}|${k}`, v);
+  }
+
+  const rows = titles.map((title) => {
+    const nihongo = arcNihongo(texts.get(title) ?? "", title);
+    const chapters = parseRanges(ranges.get(`${title}|ch`));
+    const episodes = parseRanges(ranges.get(`${title}|ep`));
+    const volumes = parseRanges(ranges.get(`${title}|vol`));
+    const ch = bounds(chapters);
+    const ep = bounds(episodes);
+    const vol = bounds(volumes);
+    const isFiller = filler.includes(title);
+    return {
+      slug: title
+        .replace(/ Arc$/, "")
+        .toLowerCase()
+        .replace(/['’]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, ""),
+      number: null,
+      name: localized(
+        title,
+        nihongo ? clean(nihongo[1]) : null,
+        nihongo ? clean(nihongo[2]) : null,
+      ),
+      type: isFiller ? "filler" : "canon",
+      saga: isFiller ? null : (sagaOf.get(title) ?? null),
+      chapter_start: ch.start,
+      chapter_end: ch.end,
+      volume_start: vol.start,
+      volume_end: vol.end,
+      episode_start: ep.start,
+      episode_end: ep.end,
+      // Used to link rows, not stored on the arc.
+      _chapters: chapters,
+      _episodes: episodes,
+    };
+  });
+  // Canon story order = order of first chapter (matches the wiki's "Nth arc").
+  rows
+    .filter((r) => r.type === "canon")
+    .sort((a, b) => a.chapter_start - b.chapter_start)
+    .forEach((r, i) => {
+      r.number = i + 1;
+    });
+  return rows.sort(
+    (a, b) =>
+      (a.episode_start ?? Infinity) - (b.episode_start ?? Infinity) ||
+      (a.chapter_start ?? Infinity) - (b.chapter_start ?? Infinity),
+  );
+}
+
+/**
+ * Number runs per arc for one table, first arc winning where two overlap
+ * (episode 4 is both Romance Dawn and Orange Town), plus null runs for the
+ * gaps (standalone filler episodes), so a re-run also clears stale links.
+ */
+function linkRuns(rows, key) {
+  const segments = rows
+    .flatMap((r) =>
+      r[key].map(([start, end]) => ({ start, end, slug: r.slug })),
+    )
+    .sort((a, b) => a.start - b.start);
+  const runs = [];
+  let next = 1;
+  for (const seg of segments) {
+    const start = Math.max(seg.start, next);
+    if (seg.end !== null && seg.end < start) continue;
+    if (start > next) runs.push({ start: next, end: start - 1, slug: null });
+    runs.push({ start, end: seg.end, slug: seg.slug });
+    if (seg.end === null) return runs;
+    next = seg.end + 1;
+  }
+  runs.push({ start: next, end: null, slug: null });
+  return runs;
+}
+
+async function rest(method, path, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_KEY,
+      "content-type": "application/json",
+      prefer: "return=minimal",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok)
+    throw new Error(`${method} ${path} ${res.status}: ${await res.text()}`);
+  return res;
+}
+
+async function linkArcs(rows) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/arcs?select=id,slug`, {
+    headers: { apikey: SUPABASE_KEY },
+  });
+  const ids = new Map((await res.json()).map((a) => [a.slug, a.id]));
+  for (const [table, key] of [
+    ["chapters", "_chapters"],
+    ["episodes", "_episodes"],
+  ]) {
+    for (const run of linkRuns(rows, key)) {
+      const filter =
+        `number=gte.${run.start}` +
+        (run.end === null ? "" : `&number=lte.${run.end}`);
+      await rest("PATCH", `${table}?${filter}`, {
+        arc_id: run.slug ? ids.get(run.slug) : null,
+      });
+    }
+  }
+}
+
 async function upsert(table, rows) {
-  for (let i = 0; i < rows.length; i += 500) {
+  const conflict = table === "arcs" ? "slug" : "number";
+  const stored = rows.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([k]) => !k.startsWith("_"))),
+  );
+  for (let i = 0; i < stored.length; i += 500) {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${table}?on_conflict=number`,
+      `${SUPABASE_URL}/rest/v1/${table}?on_conflict=${conflict}`,
       {
         method: "POST",
         headers: {
@@ -321,7 +518,7 @@ async function upsert(table, rows) {
           "content-type": "application/json",
           prefer: "resolution=merge-duplicates,return=minimal",
         },
-        body: JSON.stringify(rows.slice(i, i + 500)),
+        body: JSON.stringify(stored.slice(i, i + 500)),
       },
     );
     if (!res.ok) {
@@ -330,7 +527,7 @@ async function upsert(table, rows) {
   }
 }
 
-const FETCHERS = { chapters, volumes, episodes, movies };
+const FETCHERS = { chapters, volumes, episodes, movies, arcs };
 const outFile = args.find((a) => a.startsWith("--out="))?.slice(6);
 const all = {};
 
@@ -339,9 +536,14 @@ for (const resource of resources) {
   all[resource] = rows;
   const last = rows.at(-1);
   console.log(
-    `${resource}: ${rows.length} released (latest #${last?.number}: ${last?.name.en})`,
+    resource === "arcs"
+      ? `arcs: ${rows.filter((r) => r.type === "canon").length} canon, ${rows.filter((r) => r.type === "filler").length} filler`
+      : `${resource}: ${rows.length} released (latest #${last?.number}: ${last?.name.en})`,
   );
-  if (!dryRun) await upsert(resource, rows);
+  if (!dryRun) {
+    await upsert(resource, rows);
+    if (resource === "arcs") await linkArcs(rows);
+  }
 }
 
 if (outFile) {

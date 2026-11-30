@@ -2,11 +2,9 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { errorResponse } from "@/lib/api-error";
+import { RELEASE_NUMBER } from "@/lib/api-release-params";
 import { apiJson } from "@/lib/api-response";
 import { isUuid } from "@/lib/uuid";
-
-/** A release number in a path: a positive integer, no sign or leading zeros. */
-const RELEASE_NUMBER = /^[1-9]\d{0,5}$/;
 
 /**
  * Shared body of the `GET /api/{resource}/{id}` handlers: 400 for a malformed
@@ -23,7 +21,7 @@ export async function detailResponse<T>(
 }
 
 /**
- * `GET /api/{chapters|volumes|episodes|movies}/{id}`: the path segment is the
+ * `GET /api/{chapters|volumes|episodes|movies|arcs}/{id}`: the path segment is the
  * row's UUID or its release number (`/api/chapters/1000`).
  */
 export async function releaseDetailResponse<T>(

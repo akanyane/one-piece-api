@@ -32,6 +32,15 @@ describe("getReleases (site catalog)", () => {
       ]);
     },
   );
+  it("arcs: newestFirst reverses the anime order", async () => {
+    respond(() => ({ data: [], count: 0 }));
+    await getReleases("arcs", { page: 1, limit: 50, newestFirst: true });
+    expect(calls(recorded[0], "order")).toEqual([
+      ["episode_start", { ascending: false, nullsFirst: false }],
+      ["chapter_start", { ascending: false, nullsFirst: false }],
+      ["id", { ascending: true }],
+    ]);
+  });
 });
 
 describe("getCharacters (site catalog)", () => {
@@ -85,6 +94,7 @@ describe("getSiteStats", () => {
       volumes: 115,
       episodes: 1180,
       movies: 15,
+      arcs: 49,
     };
     respond((q) => ({ count: counts[q.table] }));
     expect(await getSiteStats()).toEqual({ ...counts, affiliations: 0 });
