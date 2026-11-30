@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.26.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.25.0...one-piece-api-v0.26.0) (2026-11-30)
+
+
+### Features
+
+* add weapons ([e75dd1c](https://github.com/akanyane/one-piece-api/commit/e75dd1c646a78a18ed3609ead84b46fa75381575))
+* add weapons ([d6473ec](https://github.com/akanyane/one-piece-api/commit/d6473ec35a2951f073a3f4463c2f5bb86bb5f851))
+
 ## [0.25.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.24.0...one-piece-api-v0.25.0) (2026-11-30)
 
 

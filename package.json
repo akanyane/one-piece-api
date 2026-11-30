@@ -1,6 +1,6 @@
 {
   "name": "one-piece-api",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "author": {
