@@ -1,12 +1,16 @@
 import {
   BookOpen,
+  BookText,
   Cherry,
+  Clapperboard,
   Coins,
   Flag,
+  Library,
   type LucideIcon,
   MapPin,
   Sailboat,
   Terminal,
+  Tv,
   Users,
 } from "lucide-react";
 
@@ -20,8 +24,8 @@ export type NavItem = {
   blurb: string;
 };
 
-/** Catalog sections — one per API resource with a browsable page. */
-export const CATALOG_NAV: NavItem[] = [
+/** People, powers and places of the series. */
+export const WORLD_NAV: NavItem[] = [
   {
     href: "/characters",
     label: "Characters",
@@ -60,6 +64,37 @@ export const CATALOG_NAV: NavItem[] = [
   },
 ];
 
+/** The release catalog: manga and anime, in order. */
+export const STORY_NAV: NavItem[] = [
+  {
+    href: "/chapters",
+    label: "Chapters",
+    icon: BookText,
+    blurb: "Every manga chapter since Romance Dawn, with Jump dates.",
+  },
+  {
+    href: "/volumes",
+    label: "Volumes",
+    icon: Library,
+    blurb: "The collected volumes and the chapters inside each one.",
+  },
+  {
+    href: "/episodes",
+    label: "Episodes",
+    icon: Tv,
+    blurb: "Every anime episode with its original air date.",
+  },
+  {
+    href: "/movies",
+    label: "Movies",
+    icon: Clapperboard,
+    blurb: "The theatrical films, from 2000 to Film: Red.",
+  },
+];
+
+/** Catalog sections — one per API resource with a browsable page. */
+export const CATALOG_NAV: NavItem[] = [...WORLD_NAV, ...STORY_NAV];
+
 /** Developer-facing pages. */
 export const DEV_NAV: NavItem[] = [
   {
@@ -74,4 +109,11 @@ export const DEV_NAV: NavItem[] = [
     icon: Terminal,
     blurb: "Fire live requests from the browser.",
   },
+];
+
+/** Header dropdowns, mobile sheet and footer columns, in order. */
+export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  { title: "World", items: WORLD_NAV },
+  { title: "Story", items: STORY_NAV },
+  { title: "Developers", items: DEV_NAV },
 ];

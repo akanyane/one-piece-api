@@ -76,6 +76,10 @@ const STAT_FOR_HREF: Record<string, keyof Stats> = {
   "/ships": "ships",
   "/islands": "islands",
   "/affiliations": "affiliations",
+  "/chapters": "chapters",
+  "/volumes": "volumes",
+  "/episodes": "episodes",
+  "/movies": "movies",
 };
 
 const FEATURES = [
@@ -210,7 +214,7 @@ export default async function Home() {
               className="mx-auto max-w-6xl px-4 md:px-8"
             >
               <Reveal>
-                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-3 lg:grid-cols-6 [&>div]:bg-card/90">
+                <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-sm sm:grid-cols-5 [&>div]:bg-card/90">
                   {CATALOG_NAV.map(({ href, label, icon: Icon }) => (
                     <div
                       className="flex flex-col gap-1 p-5 backdrop-blur-md"
@@ -285,7 +289,7 @@ export default async function Home() {
                 Grand Line · Catalog
               </p>
               <h2 className="mt-2 max-w-xl font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">
-                Six resources, all browsable right here
+                Ten resources, all browsable right here
               </h2>
             </Reveal>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

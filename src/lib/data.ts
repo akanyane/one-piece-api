@@ -532,7 +532,13 @@ export const RELEASE_TABLES = [
 ] as const;
 export type ReleaseTable = (typeof RELEASE_TABLES)[number];
 
-export type GetReleasesParams = { page: number; limit: number; q?: string };
+export type GetReleasesParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  /** Site catalog only: highest number first (the public API keeps release order). */
+  newestFirst?: boolean;
+};
 
 async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
   const page = clampPage(params.page);
@@ -543,7 +549,7 @@ async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
     let query = supabase
       .from(table)
       .select("*", { count: "exact", head })
-      .order("number", { ascending: true });
+      .order("number", { ascending: !params.newestFirst });
     if (params.q) query = query.or(nameFilter(params.q));
     return query;
   };
@@ -706,6 +712,7 @@ async function fetchSiteStats() {
     "ships",
     "islands",
     "affiliations",
+    ...RELEASE_TABLES,
   ] as const;
   const counts = await Promise.all(
     tables.map(async (table) => {
@@ -722,7 +729,15 @@ async function fetchSiteStats() {
 /** Row counts per resource, for the homepage stats strip. */
 export const getSiteStats = unstable_cache(fetchSiteStats, ["site-stats"], {
   revalidate: REVALIDATE_SECONDS,
-  tags: ["characters", "devil-fruits", "bounties", "ships", "islands"],
+  tags: [
+    "characters",
+    "devil-fruits",
+    "bounties",
+    "ships",
+    "islands",
+    "affiliations",
+    ...RELEASE_TABLES,
+  ],
 });
 
 async function fetchMostWanted(limit: number) {

@@ -11,6 +11,7 @@ import {
   getDevilFruitProfile,
   getMostWanted,
   getRelatedFruits,
+  getReleases,
   getSiteStats,
 } from "@/lib/data";
 import { call, calls, recorded, respond } from "../../helpers/supabase-mock";
@@ -18,6 +19,20 @@ import { call, calls, recorded, respond } from "../../helpers/supabase-mock";
 /** Data functions used by the website pages (not the public API). */
 
 const DB_ERROR = { code: "XX000", message: "boom" };
+
+describe("getReleases (site catalog)", () => {
+  it.each(["chapters", "volumes", "episodes", "movies"] as const)(
+    "%s: newestFirst sorts by number descending",
+    async (table) => {
+      respond(() => ({ data: [], count: 0 }));
+      await getReleases(table, { page: 1, limit: 25, newestFirst: true });
+      expect(recorded[0].table).toBe(table);
+      expect(calls(recorded[0], "order")).toEqual([
+        ["number", { ascending: false }],
+      ]);
+    },
+  );
+});
 
 describe("getCharacters (site catalog)", () => {
   it("puts characters with a portrait first when asked", async () => {
@@ -66,6 +81,10 @@ describe("getSiteStats", () => {
       ships: 50,
       islands: 86,
       affiliations: null,
+      chapters: 1200,
+      volumes: 115,
+      episodes: 1180,
+      movies: 15,
     };
     respond((q) => ({ count: counts[q.table] }));
     expect(await getSiteStats()).toEqual({ ...counts, affiliations: 0 });
