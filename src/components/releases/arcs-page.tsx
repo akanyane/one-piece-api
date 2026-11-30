@@ -1,4 +1,4 @@
-import { ArrowRight, BookText, Tv } from "lucide-react";
+import { BookText, Sailboat, Tv } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -6,7 +6,7 @@ import { Reveal } from "@/components/fx/reveal";
 import { PageBackdrop } from "@/components/layout/page-backdrop";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { arcParam } from "@/components/releases/release-catalog";
+import { arcParam, Glare, Pinned } from "@/components/releases/release-cards";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   Card,
@@ -199,11 +199,11 @@ export async function ArcsPage({
                         )}
                       </p>
                     </div>
-                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
                       {sagaArcs.map((arc, i) => (
                         <li key={arc.id}>
                           <Reveal className="h-full" index={i}>
-                            <ArcCard arc={arc} />
+                            <ArcCard arc={arc} index={i} />
                           </Reveal>
                         </li>
                       ))}
@@ -217,7 +217,7 @@ export async function ArcsPage({
                   Anime-only stories that aired between canon arcs. They have no
                   manga chapters and no arc number.
                 </p>
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
                   {fillers.map((arc, i) => (
                     <li key={arc.id}>
                       <Reveal className="h-full" index={i}>
@@ -229,6 +229,7 @@ export async function ArcsPage({
                               .findLast((a) => a.type === "canon")?.name.en
                           }
                           arc={arc}
+                          index={i}
                         />
                       </Reveal>
                     </li>
@@ -273,89 +274,153 @@ function RunningCard({ arc }: { arc: ArcRow }) {
   );
 }
 
-function ArcCard({ arc, after }: { arc: ArcRow; after?: string | null }) {
+/** A small compass rose, drawn in currentColor. */
+function CompassRose({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden className={className} fill="none" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="1.5" />
+      <circle
+        cx="50"
+        cy="50"
+        r="38"
+        stroke="currentColor"
+        strokeDasharray="2 4"
+        strokeWidth="1"
+      />
+      <path d="M50 4 L57 50 L50 96 L43 50 Z" fill="currentColor" />
+      <path
+        d="M4 50 L50 43 L96 50 L50 57 Z"
+        fill="currentColor"
+        opacity="0.6"
+      />
+      <path
+        d="M18 18 L53 47 L82 82 L47 53 Z M82 18 L53 53 L18 82 L47 47 Z"
+        fill="currentColor"
+        opacity="0.3"
+      />
+    </svg>
+  );
+}
+
+/** An arc as a sea chart: parchment, wax-seal number, voyage line, ink stamps. */
+function ArcCard({
+  arc,
+  after,
+  index,
+}: {
+  arc: ArcRow;
+  after?: string | null;
+  index: number;
+}) {
   const param = arcParam(arc);
   const chapters = range(arc.chapter_start, arc.chapter_end);
   const episodes = range(arc.episode_start, arc.episode_end);
   const volumes = range(arc.volume_start, arc.volume_end);
-  const jp = arc.name.jp;
+  // The voyage line spans the arc's main medium: chapters, or episodes for filler.
+  const [from, to, unit] =
+    arc.chapter_start !== null
+      ? [arc.chapter_start, arc.chapter_end, "ch."]
+      : [arc.episode_start, arc.episode_end, "ep."];
+  const title = (arc.name.en ?? "").replace(/ Arc$/, "");
   return (
-    <article className="flex h-full flex-col gap-4 rounded-2xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-md">
-      <div className="flex items-start gap-4">
-        <span
-          className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-lg font-medium tabular-nums",
-            arc.number !== null
-              ? "bg-primary text-primary-foreground"
-              : "border border-dashed border-border bg-background/60 text-[0.6rem] tracking-[0.12em] text-muted-foreground uppercase",
+    <Pinned index={index} tilt={6}>
+      <article
+        className={cn(
+          "sea-chart relative flex h-full flex-col gap-3.5 overflow-hidden p-4 [container-type:inline-size]",
+          arc.type === "filler" && "sea-chart-filler",
+        )}
+      >
+        <CompassRose className="pointer-events-none absolute -right-7 -bottom-7 size-32 text-[#2a1a0e]/[0.08]" />
+
+        <div className="relative flex items-start gap-3">
+          {arc.number !== null ? (
+            <span className="wax-seal font-wanted flex size-12 shrink-0 items-center justify-center rounded-full text-lg tabular-nums">
+              {arc.number}
+            </span>
+          ) : (
+            <span className="font-wanted mt-1 shrink-0 -rotate-[9deg] border-2 border-[#8e231b]/70 px-1.5 py-0.5 text-[0.7rem] tracking-[0.12em] text-[#8e231b] mix-blend-multiply">
+              FILLER
+            </span>
           )}
-        >
-          {arc.number ?? "Filler"}
-        </span>
-        <div className="min-w-0">
-          <h3 className="font-display text-lg font-medium text-pretty text-foreground">
-            {arc.name.en}
-          </h3>
-          {jp ? (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              <span lang="ja">{jp}</span>
-              {arc.name.romaji ? (
-                <>
-                  {" "}
-                  · <i>{arc.name.romaji}</i>
-                </>
-              ) : null}
+          <div className="min-w-0">
+            <p className="font-mono text-[0.55rem] tracking-[0.26em] text-[#2a1a0e]/60 uppercase">
+              {arc.saga ?? "Anime only"}
             </p>
+            <h3 className="font-wanted mt-0.5 leading-[1.05] tracking-[0.02em] text-balance uppercase text-[clamp(1rem,8.5cqw,1.35rem)]">
+              {title}
+            </h3>
+            {arc.name.jp ? (
+              <p
+                className="font-kana mt-1 truncate text-xs text-[#2a1a0e]/70"
+                lang="ja"
+              >
+                {arc.name.jp}
+              </p>
+            ) : null}
+            {after ? (
+              <p className="mt-1 text-xs text-[#2a1a0e]/65 italic">
+                Aired after the {after}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {from !== null ? (
+          <div className="relative flex items-center gap-2 font-mono text-[0.6rem] text-[#2a1a0e]/75 tabular-nums">
+            <span>
+              {unit} {from}
+            </span>
+            <span className="h-0 flex-1 border-t-2 border-dashed border-[#2a1a0e]/35" />
+            <Sailboat
+              aria-hidden
+              className="size-4 shrink-0 text-[#2a1a0e]/70"
+            />
+            <span className="h-0 flex-1 border-t-2 border-dashed border-[#2a1a0e]/35" />
+            <span>{to ?? "…"}</span>
+          </div>
+        ) : null}
+
+        <dl className="relative grid grid-cols-3 divide-x divide-[#2a1a0e]/20 border-y border-[#2a1a0e]/20 py-1.5 text-center">
+          {(
+            [
+              ["Chapters", chapters],
+              ["Episodes", episodes],
+              ["Volumes", volumes],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt className="font-mono text-[0.5rem] tracking-[0.2em] text-[#2a1a0e]/55 uppercase">
+                {label}
+              </dt>
+              <dd className="text-[0.75rem] font-semibold tabular-nums">
+                {value ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="relative mt-auto flex flex-wrap gap-1.5">
+          {chapters ? (
+            <Link
+              className="ink-stamp relative z-10 inline-flex items-center gap-1.5 rounded-sm px-2 py-1 font-mono text-[0.62rem] tracking-[0.14em] uppercase transition-colors"
+              href={`/chapters?arc=${param}&order=oldest`}
+            >
+              <BookText aria-hidden className="size-3.5" />
+              Chapters
+            </Link>
           ) : null}
-          {after ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              After {after}
-            </p>
+          {episodes ? (
+            <Link
+              className="ink-stamp relative z-10 inline-flex items-center gap-1.5 rounded-sm px-2 py-1 font-mono text-[0.62rem] tracking-[0.14em] uppercase transition-colors"
+              href={`/episodes?arc=${param}&order=oldest`}
+            >
+              <Tv aria-hidden className="size-3.5" />
+              Episodes
+            </Link>
           ) : null}
         </div>
-      </div>
-
-      <dl className="grid grid-cols-3 gap-2 text-xs">
-        {(
-          [
-            ["Chapters", chapters],
-            ["Episodes", episodes],
-            ["Volumes", volumes],
-          ] as const
-        ).map(([label, value]) => (
-          <div className="rounded-lg bg-secondary/70 px-2 py-1.5" key={label}>
-            <dt className="text-[0.6rem] tracking-[0.12em] text-muted-foreground uppercase">
-              {label}
-            </dt>
-            <dd className="font-medium text-foreground tabular-nums">
-              {value ?? "—"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="mt-auto flex flex-wrap gap-1.5">
-        {chapters ? (
-          <Link
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-            href={`/chapters?arc=${param}&order=oldest`}
-          >
-            <BookText aria-hidden className="size-3.5" />
-            Chapters
-            <ArrowRight aria-hidden className="size-3" />
-          </Link>
-        ) : null}
-        {episodes ? (
-          <Link
-            className="inline-flex items-center gap-1.5 rounded-full border border-border/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-            href={`/episodes?arc=${param}&order=oldest`}
-          >
-            <Tv aria-hidden className="size-3.5" />
-            Episodes
-            <ArrowRight aria-hidden className="size-3" />
-          </Link>
-        ) : null}
-      </div>
-    </article>
+        <Glare />
+      </article>
+    </Pinned>
   );
 }

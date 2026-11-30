@@ -367,6 +367,259 @@
       #e9d8b4;
   }
 
+  /* ---------- Release catalog objects (chapters, volumes, episodes, movies, arcs) ----------
+     Like the wanted poster, each is a physical object and keeps its own
+     palette in light and dark mode. */
+
+  /* Chapter: a manga title page — newsprint, ink frame, halftone screentone. */
+  .manga-page {
+    border-radius: 2px;
+    color: #161311;
+    background:
+      radial-gradient(ellipse at 10% 0%, rgba(90, 70, 40, 0.1), transparent 45%),
+      radial-gradient(
+        ellipse at 100% 100%,
+        rgba(90, 70, 40, 0.16),
+        transparent 50%
+      ),
+      linear-gradient(180deg, #fbf7ee, #f1eadb);
+    box-shadow:
+      inset 0 0 0 1px rgba(22, 19, 17, 0.18),
+      inset 0 0 22px rgba(90, 70, 40, 0.18),
+      0 16px 28px -14px rgba(0, 0, 0, 0.5);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .manga-page,
+  .group:focus-within .manga-page {
+    box-shadow:
+      inset 0 0 0 1px rgba(22, 19, 17, 0.18),
+      inset 0 0 22px rgba(90, 70, 40, 0.18),
+      0 28px 42px -18px rgba(0, 0, 0, 0.55);
+  }
+  .screentone {
+    background-image: radial-gradient(
+      rgba(22, 19, 17, 0.32) 0.9px,
+      transparent 1.1px
+    );
+    background-size: 5px 5px;
+  }
+  .speed-lines {
+    background: repeating-conic-gradient(
+      from 0deg at 100% 0%,
+      rgba(22, 19, 17, 0.09) 0deg 1.2deg,
+      transparent 1.2deg 4deg
+    );
+  }
+
+  /* Volume: a tankōbon — coloured cover, darker spine, page block on the edge.
+     `--cover` is set per volume. */
+  .tankobon {
+    --cover: oklch(0.6 0.13 30);
+    border-radius: 3px 6px 6px 3px;
+    color: #fffaf0;
+    background:
+      radial-gradient(
+        ellipse at 70% 15%,
+        rgba(255, 255, 255, 0.28),
+        transparent 50%
+      ),
+      radial-gradient(ellipse at 30% 110%, rgba(0, 0, 0, 0.35), transparent 55%),
+      var(--cover);
+    box-shadow:
+      inset -7px 0 0 -2px #f4ecdc,
+      inset -9px 0 0 -2px rgba(0, 0, 0, 0.25),
+      inset -14px 0 0 -6px #e9dfcb,
+      0 18px 30px -14px rgba(0, 0, 0, 0.6);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .tankobon,
+  .group:focus-within .tankobon {
+    box-shadow:
+      inset -7px 0 0 -2px #f4ecdc,
+      inset -9px 0 0 -2px rgba(0, 0, 0, 0.25),
+      inset -14px 0 0 -6px #e9dfcb,
+      0 30px 44px -18px rgba(0, 0, 0, 0.65);
+  }
+  .tankobon-spine {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.35),
+        rgba(255, 255, 255, 0.12) 55%,
+        rgba(0, 0, 0, 0.3)
+      ),
+      var(--cover);
+  }
+  .tankobon-logo {
+    color: #fff4d6;
+    text-shadow:
+      0 2px 0 rgba(0, 0, 0, 0.45),
+      0 0 1px rgba(0, 0, 0, 0.6);
+    -webkit-text-stroke: 0.6px rgba(40, 20, 10, 0.55);
+  }
+
+  /* Episode: a broadcast screen in a dark bezel, with scanlines. */
+  .tv-bezel {
+    border-radius: 18px;
+    color: #f3ede2;
+    background: linear-gradient(160deg, #2b2622, #171412 60%, #221d19);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 18px 30px -14px rgba(0, 0, 0, 0.6);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .tv-bezel,
+  .group:focus-within .tv-bezel {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+      0 30px 44px -18px rgba(0, 0, 0, 0.65);
+  }
+  .tv-screen {
+    border-radius: 12px / 16px;
+    background:
+      radial-gradient(
+        ellipse at 50% 40%,
+        oklch(0.55 0.12 205 / 0.9),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse at 80% 100%,
+        oklch(0.45 0.14 25 / 0.55),
+        transparent 60%
+      ),
+      linear-gradient(180deg, oklch(0.32 0.07 230), oklch(0.2 0.05 240));
+    box-shadow:
+      inset 0 0 24px rgba(0, 0, 0, 0.6),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  .tv-scanlines {
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.22) 0 1px,
+      transparent 1px 3px
+    );
+  }
+  .tv-number {
+    color: #fff6dc;
+    text-shadow:
+      0 0 18px oklch(0.8 0.12 85 / 0.55),
+      0 3px 0 rgba(0, 0, 0, 0.45);
+  }
+  .group:hover .tv-glow {
+    opacity: 1;
+  }
+
+  /* Movie: a theatre ticket — main body and a perforated stub, with notches. */
+  .movie-ticket {
+    color: #2a1712;
+    filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.32));
+    transition: filter 0.35s ease-out;
+  }
+  .group:hover .movie-ticket,
+  .group:focus-within .movie-ticket {
+    filter: drop-shadow(0 26px 26px rgba(0, 0, 0, 0.38));
+  }
+  .movie-ticket-body,
+  .movie-ticket-stub {
+    background:
+      radial-gradient(
+        ellipse at 15% 0%,
+        rgba(160, 40, 30, 0.12),
+        transparent 45%
+      ),
+      linear-gradient(180deg, #f8ecd2, #efdcb5);
+  }
+  .movie-ticket-body {
+    border-radius: 10px 0 0 10px;
+    -webkit-mask:
+      radial-gradient(circle 9px at 100% 0, transparent 98%, #000) top / 100%
+      51% no-repeat,
+      radial-gradient(circle 9px at 100% 100%, transparent 98%, #000) bottom /
+      100% 51% no-repeat;
+    mask:
+      radial-gradient(circle 9px at 100% 0, transparent 98%, #000) top / 100%
+      51% no-repeat,
+      radial-gradient(circle 9px at 100% 100%, transparent 98%, #000) bottom /
+      100% 51% no-repeat;
+  }
+  .movie-ticket-stub {
+    border-radius: 0 10px 10px 0;
+    border-left: 2px dashed rgba(42, 23, 18, 0.35);
+    -webkit-mask:
+      radial-gradient(circle 9px at 0 0, transparent 98%, #000) top / 100% 51%
+      no-repeat,
+      radial-gradient(circle 9px at 0 100%, transparent 98%, #000) bottom / 100%
+      51% no-repeat;
+    mask:
+      radial-gradient(circle 9px at 0 0, transparent 98%, #000) top / 100% 51%
+      no-repeat,
+      radial-gradient(circle 9px at 0 100%, transparent 98%, #000) bottom / 100%
+      51% no-repeat;
+  }
+  .movie-ticket-band {
+    background: repeating-linear-gradient(
+      -45deg,
+      #a3261d 0 10px,
+      #8c1f18 10px 20px
+    );
+  }
+
+  /* Arc: a sea chart — parchment, a faint lat/long grid and a wax seal. */
+  .sea-chart {
+    border-radius: 4px;
+    color: #2a1a0e;
+    background:
+      radial-gradient(
+        ellipse at 15% 10%,
+        rgba(120, 72, 30, 0.16),
+        transparent 42%
+      ),
+      radial-gradient(
+        ellipse at 90% 95%,
+        rgba(120, 72, 30, 0.22),
+        transparent 48%
+      ),
+      linear-gradient(rgba(60, 90, 110, 0.08) 1px, transparent 1px) 0 0 / 28px
+      28px,
+      linear-gradient(90deg, rgba(60, 90, 110, 0.08) 1px, transparent 1px) 0 0 /
+      28px 28px,
+      linear-gradient(180deg, #f3e7c9, #e6d2a6);
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 26, 14, 0.24),
+      inset 0 0 26px rgba(120, 72, 30, 0.32),
+      0 16px 28px -14px rgba(0, 0, 0, 0.5);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .sea-chart,
+  .group:focus-within .sea-chart {
+    box-shadow:
+      inset 0 0 0 1px rgba(42, 26, 14, 0.24),
+      inset 0 0 26px rgba(120, 72, 30, 0.32),
+      0 28px 42px -18px rgba(0, 0, 0, 0.55);
+  }
+  .sea-chart-filler {
+    filter: saturate(0.55) brightness(0.98);
+  }
+  .wax-seal {
+    color: #fbe9d6;
+    background: radial-gradient(circle at 35% 30%, #c4453a, #8e231b 70%);
+    box-shadow:
+      0 0 0 3px rgba(142, 35, 27, 0.35),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.35),
+      0 3px 6px rgba(0, 0, 0, 0.3);
+  }
+  .ink-stamp {
+    color: #2a1a0e;
+    border: 1.5px solid rgba(42, 26, 14, 0.55);
+    background: rgba(255, 248, 230, 0.45);
+  }
+  .ink-stamp:hover {
+    background: #2a1a0e;
+    color: #f3e7c9;
+  }
+
   /* ---------- Motion primitives ---------- */
   .marquee-track {
     animation: marquee linear infinite;

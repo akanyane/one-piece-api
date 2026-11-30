@@ -11,6 +11,14 @@ import { Reveal } from "@/components/fx/reveal";
 import { PageBackdrop } from "@/components/layout/page-backdrop";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  arcParam,
+  ChapterPage,
+  EpisodeScreen,
+  MovieTicket,
+  type ReleaseCardRow,
+  VolumeCover,
+} from "@/components/releases/release-cards";
 import { ReleasePagination } from "@/components/releases/release-pagination";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
@@ -36,26 +44,8 @@ import {
 } from "@/lib/release-catalog";
 import { cn } from "@/lib/utils";
 
-export type ReleaseRow = {
-  id: string;
-  number: number;
-  name: { en?: string | null; jp?: string | null; romaji?: string | null };
-  release_date?: string | null;
-  air_date?: string | null;
-  chapter_start?: number | null;
-  chapter_end?: number | null;
-  /** Chapters and episodes: the arc they belong to. */
-  arc?: {
-    id: string;
-    number: number | null;
-    name: ReleaseRow["name"];
-    type: string;
-  } | null;
-};
-
-/** `?arc=` value for an arc: its canon number when it has one, else its UUID. */
-export const arcParam = (arc: { id: string; number: number | null }) =>
-  arc.number !== null ? String(arc.number) : arc.id;
+export type ReleaseRow = ReleaseCardRow;
+export { arcParam };
 
 type Config = {
   title: string;
@@ -63,8 +53,8 @@ type Config = {
   description: string;
   singular: string;
   plural: string;
-  /** Rows for chapters and episodes, cards for volumes and movies. */
-  layout: "list" | "grid";
+  /** Grid columns for this object's shape (pages, covers, screens, tickets). */
+  grid: string;
   limits: readonly number[];
   defaultOrder: ReleaseOrder;
   placeholder: string;
@@ -81,8 +71,8 @@ export const RELEASE_CONFIG: Record<CatalogTable, Config> = {
       "Every released chapter of the manga, from Romance Dawn to this week's issue, with its Japanese title and Jump release date.",
     singular: "chapter",
     plural: "chapters",
-    layout: "list",
-    limits: [25, 50, 100],
+    grid: "grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4",
+    limits: [24, 48, 96],
     defaultOrder: "newest",
     placeholder: "Search chapter titles…",
   },
@@ -93,8 +83,8 @@ export const RELEASE_CONFIG: Record<CatalogTable, Config> = {
       "The collected volumes, each with the range of chapters it gathers and its release date in Japan.",
     singular: "volume",
     plural: "volumes",
-    layout: "grid",
-    limits: [24, 48, 120],
+    grid: "grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4",
+    limits: [24, 48, 96],
     defaultOrder: "newest",
     placeholder: "Search volume titles…",
   },
@@ -105,8 +95,8 @@ export const RELEASE_CONFIG: Record<CatalogTable, Config> = {
       "Every aired episode of the anime with its Japanese title and original broadcast date.",
     singular: "episode",
     plural: "episodes",
-    layout: "list",
-    limits: [25, 50, 100],
+    grid: "gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-9",
+    limits: [24, 48, 96],
     defaultOrder: "newest",
     placeholder: "Search episode titles…",
   },
@@ -117,7 +107,7 @@ export const RELEASE_CONFIG: Record<CatalogTable, Config> = {
       "The One Piece films released in Japanese theaters, numbered in release order.",
     singular: "movie",
     plural: "movies",
-    layout: "grid",
+    grid: "gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-9",
     limits: [24],
     defaultOrder: "oldest",
     placeholder: "Search movie titles…",
@@ -314,32 +304,39 @@ export async function ReleaseCatalogPage({
                 })),
               }}
             />
-            {config.layout === "list" ? (
-              <ol className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/80 bg-card/85 shadow-sm backdrop-blur-md">
-                {result.data.map((row) => (
-                  <ReleaseListRow
-                    key={row.id}
-                    kind={kind}
-                    row={row}
-                    showArc={!arc}
-                  />
-                ))}
-              </ol>
-            ) : (
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {result.data.map((row, i) => (
-                  <li key={row.id}>
-                    <Reveal className="h-full" index={i}>
-                      {kind === "volumes" ? (
-                        <VolumeCard row={row} />
-                      ) : (
-                        <MovieCard row={row} />
-                      )}
-                    </Reveal>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className={cn("grid", config.grid)}>
+              {result.data.map((row, i) => (
+                <li key={row.id}>
+                  <Reveal className="h-full" index={i}>
+                    {kind === "chapters" ? (
+                      <ChapterPage index={i} row={row} showArc={!arc} />
+                    ) : kind === "episodes" ? (
+                      <EpisodeScreen index={i} row={row} showArc={!arc} />
+                    ) : kind === "volumes" ? (
+                      <VolumeCover
+                        chaptersHref={
+                          row.chapter_start
+                            ? catalogHref(
+                                "chapters",
+                                {
+                                  page: Math.ceil(row.chapter_start / 48),
+                                  limit: 48,
+                                  order: "oldest",
+                                },
+                                RELEASE_CONFIG.chapters,
+                              )
+                            : undefined
+                        }
+                        index={i}
+                        row={row}
+                      />
+                    ) : (
+                      <MovieTicket index={i} row={row} />
+                    )}
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
             {result.count > limit || page > 1 ? (
               <div className="mt-10">
                 <ReleasePagination
@@ -470,18 +467,6 @@ function Toolbar({
   );
 }
 
-function SecondaryTitle({ row }: { row: ReleaseRow }) {
-  const { jp, romaji } = row.name;
-  if (!jp && !romaji) return null;
-  return (
-    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-      {jp ? <span lang="ja">{jp}</span> : null}
-      {jp && romaji ? " · " : null}
-      {romaji ? <i>{romaji}</i> : null}
-    </p>
-  );
-}
-
 type ArcSummary = {
   id: string;
   number: number | null;
@@ -544,134 +529,5 @@ function ArcFilterChip({
         </Link>
       </span>
     </div>
-  );
-}
-
-function ReleaseListRow({
-  row,
-  kind,
-  showArc,
-}: {
-  row: ReleaseRow;
-  kind: CatalogTable;
-  showArc: boolean;
-}) {
-  const date = releaseDate(row);
-  return (
-    <li className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-4 px-4 py-3.5 transition-colors hover:bg-accent/50 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:px-5">
-      <span className="font-display text-xl font-medium text-primary tabular-nums sm:text-2xl">
-        {row.number}
-      </span>
-      <div className="min-w-0">
-        <h2 className="text-sm font-medium text-pretty text-foreground sm:text-[0.9375rem]">
-          {row.name.en}
-        </h2>
-        <SecondaryTitle row={row} />
-        {showArc && row.arc ? (
-          <Link
-            className="mt-1.5 inline-flex max-w-full items-center rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-medium text-secondary-foreground transition-colors hover:bg-primary/15"
-            href={`/${kind}?arc=${arcParam(row.arc)}&order=oldest`}
-          >
-            <span className="truncate">{row.arc.name.en}</span>
-          </Link>
-        ) : null}
-        {date ? (
-          <time
-            className="mt-1 block text-xs text-muted-foreground sm:hidden"
-            dateTime={date}
-          >
-            {formatReleaseDate(date)}
-          </time>
-        ) : null}
-      </div>
-      {date ? (
-        <time
-          className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:block"
-          dateTime={date}
-        >
-          {formatReleaseDate(date)}
-        </time>
-      ) : null}
-    </li>
-  );
-}
-
-function VolumeCard({ row }: { row: ReleaseRow }) {
-  const date = releaseDate(row);
-  const { chapter_start: start, chapter_end: end } = row;
-  return (
-    <article className="flex h-full overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-md">
-      {/* Spine */}
-      <div className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 bg-primary text-primary-foreground">
-        <span className="text-[0.6rem] font-medium tracking-[0.2em] uppercase opacity-80">
-          Vol.
-        </span>
-        <span className="font-display text-2xl font-medium tabular-nums">
-          {row.number}
-        </span>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        <div className="min-w-0">
-          <h2 className="font-display text-lg font-medium text-pretty text-foreground">
-            {row.name.en}
-          </h2>
-          <SecondaryTitle row={row} />
-        </div>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          {start && end ? (
-            <Link
-              className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground hover:bg-primary/15"
-              href={catalogHref(
-                "chapters",
-                {
-                  page: Math.ceil(start / 50),
-                  limit: 50,
-                  order: "oldest",
-                },
-                RELEASE_CONFIG.chapters,
-              )}
-            >
-              Chapters {start}–{end}
-            </Link>
-          ) : null}
-          {date ? <time dateTime={date}>{formatReleaseDate(date)}</time> : null}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function MovieCard({ row }: { row: ReleaseRow }) {
-  const date = releaseDate(row);
-  return (
-    <article className="relative flex h-full flex-col gap-6 overflow-hidden rounded-2xl border border-border/80 bg-card/90 p-5 shadow-sm backdrop-blur-md">
-      <div className="flex items-start justify-between gap-3">
-        <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[0.7rem] font-medium tracking-[0.14em] text-primary uppercase">
-          Film {row.number}
-        </span>
-        {date ? (
-          <span
-            aria-hidden
-            className="font-display text-4xl leading-none font-medium text-foreground/10 tabular-nums"
-          >
-            {date.slice(0, 4)}
-          </span>
-        ) : null}
-      </div>
-      <div className="mt-auto min-w-0">
-        <h2 className="font-display text-xl font-medium text-pretty text-foreground">
-          {row.name.en}
-        </h2>
-        <SecondaryTitle row={row} />
-        {date ? (
-          <time
-            className="mt-3 block text-xs text-muted-foreground"
-            dateTime={date}
-          >
-            {formatReleaseDate(date)}
-          </time>
-        ) : null}
-      </div>
-    </article>
   );
 }
