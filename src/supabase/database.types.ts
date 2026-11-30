@@ -335,6 +335,7 @@ export type Database = {
       }
       devil_fruits: {
         Row: {
+          art_rank: number
           created_at: string
           id: string
           image_url: string | null

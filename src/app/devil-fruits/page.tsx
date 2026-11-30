@@ -52,7 +52,11 @@ async function fetchDevilFruits(
   { ok: true; data: ApiDevilFruitRow[]; count: number | null } | { ok: false }
 > {
   try {
-    const { data, count } = await getDevilFruits({ page, limit });
+    const { data, count } = await getDevilFruits({
+      page,
+      limit,
+      artFirst: true,
+    });
     return { ok: true, data: data as ApiDevilFruitRow[], count };
   } catch {
     return { ok: false };
@@ -175,11 +179,15 @@ export default async function DevilFruitsPage({
                 })),
               }}
             />
-            <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
               {result.data.map((fruit, i) => (
                 <li key={fruit.id}>
                   <Reveal className="h-full" index={i}>
-                    <DevilFruitCard fruit={fruit} />
+                    <DevilFruitCard
+                      entry={(page - 1) * limit + i + 1}
+                      fruit={fruit}
+                      index={i}
+                    />
                   </Reveal>
                 </li>
               ))}
