@@ -148,6 +148,7 @@ describe("GET /api/characters: every combination of status × affiliation × dev
           affiliations: [],
           weapons: [],
           haki: [],
+          races: [],
         },
       ],
     });

@@ -19,6 +19,7 @@ export function CharactersPagination({
   ageBand,
   haki,
   debutArc,
+  race,
 }: {
   page: number;
   limit: number;
@@ -28,6 +29,7 @@ export function CharactersPagination({
   ageBand: AgeBand;
   haki?: HakiKind;
   debutArc?: string;
+  race?: string;
 }) {
   const totalPages =
     count !== null ? Math.max(1, Math.ceil(count / limit)) : null;
@@ -36,7 +38,15 @@ export function CharactersPagination({
     totalPages !== null ? page < totalPages : resultCount >= limit;
 
   const href = (p: number, l = limit) =>
-    buildCharactersListHref({ page: p, limit: l, q, ageBand, haki, debutArc });
+    buildCharactersListHref({
+      page: p,
+      limit: l,
+      q,
+      ageBand,
+      haki,
+      debutArc,
+      race,
+    });
 
   return (
     <nav

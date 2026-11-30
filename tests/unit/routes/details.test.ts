@@ -39,6 +39,7 @@ const RESOURCES: {
       affiliations: [],
       weapons: [],
       haki: [],
+      races: [],
     },
   },
   {

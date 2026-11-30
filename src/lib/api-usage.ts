@@ -1,4 +1,5 @@
 import { RELEASE_NUMBER } from "@/lib/api-release-params";
+import { RACE_SLUG } from "@/lib/characters-catalog-url";
 import { isUuid } from "@/lib/uuid";
 
 /**
@@ -29,6 +30,7 @@ const KNOWN_PATHS = new Set([
   "/api/arcs",
   "/api/weapons",
   "/api/haki",
+  "/api/races",
   "/openapi.json",
 ]);
 
@@ -57,6 +59,9 @@ export function normalizeApiPath(pathname: string): string {
     }
     if (detail[1] === "/api/haki" && HAKI_SLUGS.has(detail[2].toLowerCase())) {
       return "/api/haki/{slug}";
+    }
+    if (detail[1] === "/api/races" && RACE_SLUG.test(detail[2].toLowerCase())) {
+      return "/api/races/{slug}";
     }
     return `${detail[1]}/{invalid}`;
   }
@@ -121,6 +126,7 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
     "hasDevilFruit",
     "haki",
     "debutArc",
+    "race",
   ],
   "/api/devil-fruits": ["page", "limit", "q"],
   "/api/bounties": ["page", "limit", "q", "isActive", "sort"],
@@ -134,6 +140,7 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
   "/api/arcs": ["page", "limit", "q", "type"],
   "/api/weapons": ["page", "limit", "q", "category", "grade"],
   "/api/haki": ["page", "limit", "q"],
+  "/api/races": ["page", "limit", "q", "kind"],
 };
 /** Accepted aliases of `q`; recorded under their own name to see how often they're used. */
 const SEARCH_ALIASES = ["search", "name"];
@@ -184,8 +191,8 @@ export function trackedParams(
       ? [{ param: "number", value: number }]
       : [];
   }
-  if (path === "/api/haki/{slug}") {
-    // normalizeApiPath only lets the three known slugs through.
+  if (path === "/api/haki/{slug}" || path === "/api/races/{slug}") {
+    // normalizeApiPath only lets valid slugs through.
     const slug = pathname.replace(/\/+$/, "").split("/").pop() ?? "";
     return [{ param: "slug", value: slug.toLowerCase() }];
   }

@@ -288,6 +288,39 @@ export type Database = {
           },
         ]
       }
+      character_races: {
+        Row: {
+          character_id: string
+          created_at: string
+          race: string
+        }
+        Insert: {
+          character_id: string
+          created_at?: string
+          race: string
+        }
+        Update: {
+          character_id?: string
+          created_at?: string
+          race?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "character_races_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "character_races_race_fkey"
+            columns: ["race"]
+            isOneToOne: false
+            referencedRelation: "races"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       character_weapons: {
         Row: {
           character_id: string
@@ -506,6 +539,45 @@ export type Database = {
           name?: Json
           number?: number
           release_date?: string | null
+        }
+        Relationships: []
+      }
+      races: {
+        Row: {
+          created_at: string
+          features: string | null
+          first_chapter: number | null
+          first_episode: number | null
+          homeland: string | null
+          id: string
+          image_url: string | null
+          kind: string
+          name: Json
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          features?: string | null
+          first_chapter?: number | null
+          first_episode?: number | null
+          homeland?: string | null
+          id?: string
+          image_url?: string | null
+          kind: string
+          name: Json
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          features?: string | null
+          first_chapter?: number | null
+          first_episode?: number | null
+          homeland?: string | null
+          id?: string
+          image_url?: string | null
+          kind?: string
+          name?: Json
+          slug?: string
         }
         Relationships: []
       }

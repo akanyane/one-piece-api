@@ -14,6 +14,7 @@ import {
   HAKI_FIELDS,
   ISLAND_FIELDS,
   MOVIE_FIELDS,
+  RACE_FIELDS,
   SHIP_FIELDS,
   VOLUME_FIELDS,
   WEAPON_FIELDS,
@@ -78,6 +79,7 @@ const INDEX_FIELDS: ApiFieldRow[] = [
     notes: "URL of the weapons collection",
   },
   { field: "haki", type: "string", notes: "URL of the haki collection" },
+  { field: "races", type: "string", notes: "URL of the races collection" },
 ];
 
 const PAGINATION_PARAMS: PlaygroundParam[] = [
@@ -135,6 +137,7 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
         hint: "observation, armament, conquerors",
       },
       { name: "debutArc", placeholder: "31", hint: "arc number or uuid" },
+      { name: "race", placeholder: "fish-men", hint: "race slug" },
     ],
     fields: [...CHARACTER_FIELDS, ...CHARACTER_RELATION_FIELDS],
   },
@@ -346,6 +349,21 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       { name: "q", placeholder: "armament", hint: "name search" },
     ],
     fields: HAKI_FIELDS,
+  },
+  {
+    id: "races",
+    label: "/api/races",
+    path: "/api/races",
+    title: "Races",
+    figure: "16",
+    description:
+      "Races and tribes, most populous first. Filter characters with ?race=.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "mink", hint: "name search" },
+      { name: "kind", placeholder: "natural", hint: "natural or artificial" },
+    ],
+    fields: RACE_FIELDS,
   },
 ];
 

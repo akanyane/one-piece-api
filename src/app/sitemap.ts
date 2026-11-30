@@ -25,6 +25,7 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/movies`, changeFrequency: "monthly", priority: 0.6 },
   { url: `${SITE_URL}/arcs`, changeFrequency: "monthly", priority: 0.6 },
   { url: `${SITE_URL}/weapons`, changeFrequency: "monthly", priority: 0.6 },
+  { url: `${SITE_URL}/races`, changeFrequency: "monthly", priority: 0.6 },
   {
     url: `${SITE_URL}/documentation`,
     changeFrequency: "monthly",

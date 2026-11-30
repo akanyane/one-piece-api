@@ -218,6 +218,9 @@ export default async function CharacterDetailPage({
     loadCrew(character),
     loadDebutChapter(character.first_chapter),
   ]);
+  const races = (character.character_races ?? [])
+    .flatMap((l) => (l.races ? [l.races] : []))
+    .sort((a, b) => a.slug.localeCompare(b.slug));
   const haki = HAKI_SEALS.filter(({ kind }) =>
     (character.character_haki ?? []).some((h) => h.haki === kind),
   );
@@ -513,6 +516,31 @@ export default async function CharacterDetailPage({
                       </Link>
                     ) : null}
                   </div>
+                </Reveal>
+              ) : null}
+
+              {races.length > 0 ? (
+                <Reveal className="mt-12">
+                  <SectionTitle>Race</SectionTitle>
+                  <ul className="flex flex-wrap gap-2">
+                    {races.map((r) => (
+                      <li key={r.slug}>
+                        <Link
+                          className="field-guide inline-flex items-center gap-2 px-3.5 py-1.5 text-sm font-medium transition-transform hover:-translate-y-0.5"
+                          href={`/characters?race=${r.slug}`}
+                          title={`Everyone of the ${displayCharacterName(r.name)}`}
+                        >
+                          <span
+                            className="font-kana text-[0.7rem] text-[#3f6b34]"
+                            lang="ja"
+                          >
+                            {r.kind === "artificial" ? "人造" : "天然"}
+                          </span>
+                          {displayCharacterName(r.name)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </Reveal>
               ) : null}
 

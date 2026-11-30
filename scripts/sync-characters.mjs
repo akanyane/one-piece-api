@@ -1,13 +1,15 @@
 // Fill in character data from the One Piece Wiki that the original import
 // missed or didn't have.
 //
-// Usage: pnpm sync:characters [--dry-run] [haki,debuts]
+// Usage: pnpm sync:characters [--dry-run] [haki,debuts,races]
 //
 // - haki: who can use Observation, Armament and Conqueror's Haki, from the
 //   wiki's "<Kind> Haki Users" categories. Each kind's links are replaced.
 // - debuts: sets extra_data.first_appearance ("Chapter 1; Episode 4") from
 //   the Char Box `first` field, only for characters that don't have it yet.
 //   The first_chapter / first_episode columns are generated from it.
+// - races: every canon {{Race Box}} article as a race (upserted on slug),
+//   and its members from the race's category (see RACE_CATEGORIES).
 //
 // Wiki titles are matched to character names exactly, through redirects,
 // then loosely ("Kaidou" = "Kaido"); unmatched titles are listed and skipped.
@@ -22,7 +24,7 @@ import {
   wiki,
 } from "./lib/wiki.mjs";
 
-const ALL = ["haki", "debuts"];
+const ALL = ["haki", "debuts", "races"];
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const only = args.find((a) => !a.startsWith("--"));
@@ -171,6 +173,138 @@ async function syncHaki(chars) {
   }
 }
 
+/** Character categories per race, where the wiki's names differ from the race's. */
+const RACE_CATEGORIES = {
+  Humans: ["Humans"],
+  "Fish-Men": ["Fish-Men", "Fish-Man Hybrids"],
+  Merfolk: ["Merfolk", "Merfolk Hybrids"],
+  Giants: ["Giants", "Part-Ancient Giants"],
+  "Longarm Tribe": ["Longarms"],
+  "Longleg Tribe": ["Longlegs"],
+  "Sky Island Residents": ["Skypieans", "Birkans"],
+  Okama: ["Okama", "Newkama"],
+  Zombies: ["Zombies", "General Zombies", "Wild Zombies"],
+  Kuja: ["Kuja", "Gorgon Sisters"],
+};
+
+/** Articles that embed the box but aren't one race. */
+const NOT_A_RACE = new Set(["Race"]);
+
+const raceSlug = (title) =>
+  title
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const firstNumber = (raw, label) => {
+  const m = (raw ?? "").match(new RegExp(`${label} (\\d+)`));
+  return m ? Number(m[1]) : null;
+};
+
+async function syncRaces(chars) {
+  const titles = [];
+  let cont = {};
+  for (;;) {
+    const d = await wiki({
+      action: "query",
+      list: "embeddedin",
+      eititle: "Template:Race Box",
+      einamespace: "0",
+      eilimit: "500",
+      ...cont,
+    });
+    titles.push(...d.query.embeddedin.map((p) => p.title));
+    if (!d.continue) break;
+    cont = d.continue;
+  }
+  const d = await wiki({
+    action: "query",
+    prop: "revisions|categories",
+    rvprop: "content",
+    rvslots: "main",
+    cllimit: "max",
+    titles: titles.filter((t) => !NOT_A_RACE.has(t)).join("|"),
+  });
+  const races = [];
+  for (const p of d.query.pages) {
+    const categories = (p.categories ?? []).map((c) =>
+      c.title.replace(/^Category:/, ""),
+    );
+    if (categories.some((c) => /^Non-Canon/.test(c))) continue;
+    const text = p.revisions[0].slots.main.content;
+    const box = infobox(text, "Race Box");
+    if (!box) continue;
+    races.push({
+      slug: raceSlug(p.title),
+      name: {
+        en: p.title,
+        jp: clean(box.jname) || null,
+        romaji: clean(box.rname) || null,
+      },
+      kind: categories.includes("Artificial Races") ? "artificial" : "natural",
+      homeland: clean(box.homeland) || null,
+      features:
+        clean((box.features ?? "").replace(/<br\s*\/?>/gi, "; "))
+          .replace(/(\s*;)+\s*/g, "; ")
+          .replace(/^; |; $/g, "") || null,
+      first_chapter: firstNumber(box.first, "Chapter"),
+      first_episode: firstNumber(box.first, "Episode"),
+      _categories: RACE_CATEGORIES[p.title] ?? [p.title],
+    });
+  }
+  races.sort((a, b) => a.slug.localeCompare(b.slug));
+
+  // Members: every listed category that exists; missing ones count as empty.
+  const unmatched = new Set();
+  for (const race of races) {
+    const titlesInRace = new Set();
+    for (const cat of race._categories) {
+      for (const t of await categoryMembers(`Category:${cat}`)) {
+        titlesInRace.add(t);
+      }
+    }
+    const members = [...titlesInRace];
+    const canonical = await resolveRedirects(members);
+    const ids = new Set();
+    for (const t of members) {
+      const row = chars.find(t, canonical.get(t) ?? t);
+      if (row) ids.add(row.id);
+      else unmatched.add(t);
+    }
+    race._members = [...ids];
+  }
+  console.log(
+    `races: ${races.length} (${races.filter((r) => r.kind === "artificial").length} artificial), ${races.reduce((n, r) => n + r._members.length, 0)} character links`,
+  );
+  for (const r of races) {
+    console.log(`  ${r.slug}: ${r._members.length}`);
+  }
+  console.log(`  wiki members not in characters: ${unmatched.size}`);
+  if (dryRun) return;
+
+  await rest(
+    env,
+    "POST",
+    "races?on_conflict=slug",
+    races.map(({ _categories, _members, ...row }) => row),
+    "resolution=merge-duplicates,return=minimal",
+  );
+  for (const race of races) {
+    await rest(env, "DELETE", `character_races?race=eq.${race.slug}`);
+    for (let i = 0; i < race._members.length; i += 500) {
+      await rest(
+        env,
+        "POST",
+        "character_races",
+        race._members
+          .slice(i, i + 500)
+          .map((character_id) => ({ character_id, race: race.slug })),
+      );
+    }
+  }
+}
+
 /** "[[Chapter 1]]; [[Episode 4]]{{Qref…}}" → "Chapter 1; Episode 4". */
 function debutText(raw) {
   return clean(raw)
@@ -248,4 +382,9 @@ async function syncDebuts(chars) {
 const chars = await characters();
 if (parts.includes("haki")) await syncHaki(chars);
 if (parts.includes("debuts")) await syncDebuts(chars);
-if (!dryRun) await revalidate(["characters"]);
+if (parts.includes("races")) await syncRaces(chars);
+if (!dryRun) {
+  await revalidate(
+    parts.includes("races") ? ["characters", "races"] : ["characters"],
+  );
+}

@@ -1,5 +1,8 @@
 import { isUuid } from "@/lib/uuid";
 
+/** A race slug, as /api/races returns them ("fish-men", "mink-tribe"). */
+export const RACE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /** A canon arc number in a query string: positive integer, no sign or leading zeros. */
 const ARC_NUMBER = /^[1-9]\d{0,5}$/;
 
@@ -39,6 +42,14 @@ export function parseDebutArc(
   return undefined;
 }
 
+/** Race slug from a site URL; anything malformed means no filter. */
+export function parseRaceSlug(
+  raw: string | string[] | undefined,
+): string | undefined {
+  const v = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  return v && RACE_SLUG.test(v) ? v : undefined;
+}
+
 /** Haki kind from a site URL; anything unknown means no filter. */
 export function parseHakiKind(
   raw: string | string[] | undefined,
@@ -74,6 +85,8 @@ export function buildCharactersListHref(opts: {
   haki?: HakiKind;
   /** Arc number or UUID, as given. */
   debutArc?: string;
+  /** Race slug. */
+  race?: string;
 }): string {
   const params = new URLSearchParams({
     page: String(opts.page),
@@ -83,6 +96,7 @@ export function buildCharactersListHref(opts: {
   if (opts.ageBand !== "all") params.set("ageBand", opts.ageBand);
   if (opts.haki) params.set("haki", opts.haki);
   if (opts.debutArc) params.set("debutArc", opts.debutArc);
+  if (opts.race) params.set("race", opts.race);
   return `/characters?${params.toString()}`;
 }
 
@@ -121,10 +135,12 @@ export type CharacterFilters = {
   haki?: HakiKind;
   /** Characters whose debut falls in this arc (UUID or canon number). */
   debutArc?: { id: string } | { number: number };
+  /** Characters of this race, by slug ("fish-men", "mink-tribe"). */
+  race?: string;
 };
 
 /**
- * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki` and `debutArc` from a public API
+ * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki`, `debutArc` and `race` from a public API
  * request. Blank values count as absent; anything else that isn't valid is an
  * error (a 400), so a typo never silently returns every character.
  */
@@ -176,6 +192,14 @@ export function parseCharacterFilters(
         error: "Invalid debutArc: expected a UUID or a canon arc number",
       };
     }
+  }
+
+  const race = get("race")?.toLowerCase();
+  if (race) {
+    if (!RACE_SLUG.test(race)) {
+      return { error: "Invalid race: expected a race slug like fish-men" };
+    }
+    filters.race = race;
   }
 
   if (filters.devilFruit && filters.hasDevilFruit === false) {

@@ -272,6 +272,29 @@ const WEAPON_FIELD_DEFS: FieldDef<string>[] = [
 
 export const WEAPON_FIELDS = toRows(WEAPON_FIELD_DEFS);
 
+export const RACE_FIELDS: ApiFieldRow[] = [
+  { field: "id", type: "string", notes: "UUID primary key" },
+  { field: "created_at", type: "string", notes: "ISO 8601 timestamp" },
+  {
+    field: "slug",
+    type: "string",
+    notes: "e.g. fish-men; also accepted in the path and by ?race=",
+  },
+  { field: "name", type: "object", notes: "en, jp, romaji" },
+  { field: "kind", type: "string", notes: "natural or artificial" },
+  { field: "homeland", type: "string | null" },
+  { field: "features", type: "string | null", notes: "Traits, ; separated" },
+  { field: "first_chapter", type: "number | null" },
+  { field: "first_episode", type: "number | null" },
+  { field: "image_url", type: "string | null" },
+  {
+    field: "memberCount",
+    type: "number",
+    notes:
+      "Characters of this race; list them with /api/characters?race={slug}",
+  },
+];
+
 export const HAKI_FIELDS: ApiFieldRow[] = [
   {
     field: "slug",
@@ -321,6 +344,11 @@ export const CHARACTER_RELATION_FIELDS: ApiFieldRow[] = [
     field: "affiliations",
     type: "array",
     notes: "Crews and organizations, current first; items below",
+  },
+  {
+    field: "races",
+    type: "array",
+    notes: "Races or tribes: id, slug, name, kind (natural or artificial)",
   },
   {
     field: "haki",

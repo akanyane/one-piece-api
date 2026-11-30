@@ -29,8 +29,9 @@ import {
   parseDebutArc,
   parseHakiKind,
   parseNameQuery,
+  parseRaceSlug,
 } from "@/lib/characters-catalog-url";
-import { getCharacters, getRelease } from "@/lib/data";
+import { getCharacters, getRace, getRelease } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +64,7 @@ async function fetchCharacters(
   ageBand: AgeBand,
   haki: HakiKind | undefined,
   debutArc: ReturnType<typeof parseDebutArc>,
+  race: string | undefined,
 ): Promise<
   { ok: true; data: ApiCharacter[]; count: number | null } | { ok: false }
 > {
@@ -74,6 +76,7 @@ async function fetchCharacters(
       ageBand,
       haki,
       debutArc,
+      race,
       portraitsFirst: true,
     });
     return { ok: true, data: data as ApiCharacter[], count };
@@ -92,6 +95,7 @@ export default async function CharactersPage({
     ageBand?: string;
     haki?: string;
     debutArc?: string;
+    race?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -102,15 +106,17 @@ export default async function CharactersPage({
   const ageBand = parseAgeBand(sp.ageBand);
   const haki = parseHakiKind(sp.haki);
   const debutArc = parseDebutArc(sp.debutArc);
+  const race = parseRaceSlug(sp.race);
   const debutArcParam = debutArc
     ? "id" in debutArc
       ? debutArc.id
       : String(debutArc.number)
     : undefined;
 
-  const [result, debutArcRow] = await Promise.all([
-    fetchCharacters(page, limit, q, ageBand, haki, debutArc),
+  const [result, debutArcRow, raceRow] = await Promise.all([
+    fetchCharacters(page, limit, q, ageBand, haki, debutArc, race),
     debutArc ? getRelease("arcs", debutArc).catch(() => null) : null,
+    race ? getRace({ slug: race }).catch(() => null) : null,
   ]);
   const debutArcName = (debutArcRow as { name?: { en?: string } } | null)?.name
     ?.en;
@@ -122,6 +128,7 @@ export default async function CharactersPage({
     ageBand,
     haki,
     debutArc: debutArcParam,
+    race,
   });
 
   const firstPageHref = buildCharactersListHref({
@@ -163,7 +170,38 @@ export default async function CharactersPage({
           haki={haki}
           limit={limit}
           q={q}
+          race={race}
         />
+
+        {race ? (
+          <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm">
+            <span className="text-[0.65rem] font-medium tracking-[0.2em] text-primary uppercase">
+              Race
+            </span>
+            <span className="font-medium text-foreground">
+              {(raceRow?.name as { en?: string } | undefined)?.en ?? race}
+            </span>
+            <Link
+              className="ml-auto rounded-full px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+              href="/races"
+            >
+              All races
+            </Link>
+            <Link
+              className="rounded-full px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+              href={buildCharactersListHref({
+                page: 1,
+                limit,
+                q,
+                ageBand,
+                haki,
+                debutArc: debutArcParam,
+              })}
+            >
+              Clear
+            </Link>
+          </div>
+        ) : null}
 
         {debutArc ? (
           <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm">
@@ -276,6 +314,7 @@ export default async function CharactersPage({
                 ageBand={ageBand}
                 debutArc={debutArcParam}
                 haki={haki}
+                race={race}
                 count={result.count}
                 limit={limit}
                 page={page}
