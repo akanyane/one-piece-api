@@ -255,6 +255,39 @@ export type Database = {
           },
         ]
       }
+      character_haki: {
+        Row: {
+          character_id: string
+          created_at: string
+          haki: string
+        }
+        Insert: {
+          character_id: string
+          created_at?: string
+          haki: string
+        }
+        Update: {
+          character_id?: string
+          created_at?: string
+          haki?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "character_haki_character_id_fkey"
+            columns: ["character_id"]
+            isOneToOne: false
+            referencedRelation: "characters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "character_haki_haki_fkey"
+            columns: ["haki"]
+            isOneToOne: false
+            referencedRelation: "haki"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       character_weapons: {
         Row: {
           character_id: string
@@ -296,6 +329,8 @@ export type Database = {
       }
       characters: {
         Row: {
+          first_chapter: number | null
+          first_episode: number | null
           age: number | null
           birthday: Json | null
           blood_type: string
@@ -398,6 +433,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      haki: {
+        Row: {
+          created_at: string
+          description: string
+          name: Json
+          slug: string
+          sort: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          name: Json
+          slug: string
+          sort: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          name?: Json
+          slug?: string
+          sort?: number
+        }
+        Relationships: []
       }
       islands: {
         Row: {

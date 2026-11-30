@@ -53,6 +53,7 @@ describe("GET /api", () => {
       movies: "https://www.onepieceapi.com/api/movies",
       arcs: "https://www.onepieceapi.com/api/arcs",
       weapons: "https://www.onepieceapi.com/api/weapons",
+      haki: "https://www.onepieceapi.com/api/haki",
       openapi: "https://www.onepieceapi.com/openapi.json",
       documentation: "https://www.onepieceapi.com/documentation",
     });
@@ -78,9 +79,12 @@ describe("OpenAPI spec ↔ route handlers", () => {
   });
 
   const lists = Object.entries(paths).filter(
-    ([p]) => p !== "/api" && !p.endsWith("{id}"),
+    ([p]) => p !== "/api" && !p.endsWith("}"),
   );
   const details = Object.entries(paths).filter(([p]) => p.endsWith("{id}"));
+  const slugDetails = Object.entries(paths).filter(([p]) =>
+    p.endsWith("{slug}"),
+  );
 
   it.each(lists)(
     "%s takes page, limit and q and documents the pagination headers",
@@ -103,6 +107,11 @@ describe("OpenAPI spec ↔ route handlers", () => {
       "404",
       "500",
     ]);
+  });
+
+  it.each(slugDetails)("%s documents 200, 404 and 500", (_p, { get }) => {
+    expect(paramNames(get)).toEqual(["slug"]);
+    expect(Object.keys(get.responses).sort()).toEqual(["200", "404", "500"]);
   });
 
   it("matches the real pagination bounds", () => {

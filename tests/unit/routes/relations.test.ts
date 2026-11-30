@@ -63,6 +63,11 @@ const LINLIN = {
     { is_active: true, weapons: weapon("w1", "Napoleon") },
     { is_active: true, weapons: null },
   ],
+  character_haki: [
+    { haki: "conquerors" },
+    { haki: "observation" },
+    { haki: "armament" },
+  ],
 };
 
 const LINLIN_API = {
@@ -86,6 +91,8 @@ const LINLIN_API = {
     { ...weapon("w1", "Napoleon"), is_active: true },
     { ...weapon("w2", "Zeus"), is_active: false },
   ],
+  // Canonical order, whatever order the database returns.
+  haki: ["observation", "armament", "conquerors"],
 };
 
 describe("characters embed devil_fruits and affiliations", () => {
@@ -98,6 +105,7 @@ describe("characters embed devil_fruits and affiliations", () => {
     expect(body).not.toHaveProperty("character_devil_fruits");
     expect(body).not.toHaveProperty("character_affiliations");
     expect(body).not.toHaveProperty("character_weapons");
+    expect(body).not.toHaveProperty("character_haki");
   });
 
   it("GET /api/characters shapes every item the same way", async () => {
@@ -113,6 +121,7 @@ describe("characters embed devil_fruits and affiliations", () => {
         character_devil_fruits: null,
         character_affiliations: null,
         character_weapons: null,
+        character_haki: null,
       },
     }));
     const body = await (
@@ -123,6 +132,7 @@ describe("characters embed devil_fruits and affiliations", () => {
       devil_fruits: [],
       affiliations: [],
       weapons: [],
+      haki: [],
     });
   });
 });

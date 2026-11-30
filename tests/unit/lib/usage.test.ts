@@ -353,3 +353,40 @@ describe("trackedParams on /api/weapons", () => {
     ]);
   });
 });
+
+describe("haki in usage tracking", () => {
+  it.each([
+    ["/api/haki", "/api/haki"],
+    ["/api/haki/conquerors", "/api/haki/{slug}"],
+    ["/api/haki/Observation/", "/api/haki/{slug}"],
+    ["/api/haki/color", "/api/haki/{invalid}"],
+    ["/api/ships/armament", "/api/ships/{invalid}"],
+  ])("%s → %s", (path, out) => {
+    expect(normalizeApiPath(path)).toBe(out);
+  });
+
+  it("records the haki slug on detail calls", () => {
+    expect(
+      trackedParams(
+        "/api/haki/{slug}",
+        new URLSearchParams(),
+        "/api/haki/Conquerors/",
+      ),
+    ).toEqual([{ param: "slug", value: "conquerors" }]);
+    expect(
+      trackedParams("/api/haki/{slug}", new URLSearchParams(), ""),
+    ).toEqual([{ param: "slug", value: "" }]);
+  });
+
+  it("records haki and debutArc on /api/characters", () => {
+    expect(
+      trackedParams(
+        "/api/characters",
+        new URLSearchParams("haki=Conquerors&debutArc=31"),
+      ),
+    ).toEqual([
+      { param: "haki", value: "conquerors" },
+      { param: "debutArc", value: "31" },
+    ]);
+  });
+});

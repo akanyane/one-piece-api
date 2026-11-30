@@ -27,6 +27,7 @@ export const CACHE_TAGS = [
   "movies",
   "arcs",
   "weapons",
+  "haki",
 ] as const;
 export type CacheTag = (typeof CACHE_TAGS)[number];
 
@@ -87,7 +88,10 @@ function flattenLinks<T extends { id: string; name: unknown }>(
 
 /** Characters embed their bounties, devil fruits, affiliations and weapons. */
 const CHARACTER_SELECT =
-  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url))";
+  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki)";
+
+/** Haki kinds in their canonical order (the order `haki[]` is returned in). */
+const HAKI_ORDER = ["observation", "armament", "conquerors"];
 
 type CharacterLinks = {
   character_devil_fruits: {
@@ -104,6 +108,7 @@ type CharacterLinks = {
     is_active: boolean | null;
     affiliations: { id: string; name: unknown } | null;
   }[];
+  character_haki?: { haki: string }[] | null;
   character_weapons: {
     is_active: boolean | null;
     weapons: {
@@ -123,11 +128,17 @@ function toApiCharacter<R extends CharacterLinks>(row: R) {
     character_devil_fruits,
     character_affiliations,
     character_weapons,
+    character_haki,
     // Filter-only embeds (see characterSelect); never part of the response.
     aff_filter: _aff,
     fruit_filter: _fruit,
+    haki_filter: _haki,
     ...rest
-  } = row as R & { aff_filter?: unknown; fruit_filter?: unknown };
+  } = row as R & {
+    aff_filter?: unknown;
+    fruit_filter?: unknown;
+    haki_filter?: unknown;
+  };
   return {
     ...rest,
     devil_fruits: flattenLinks(
@@ -148,6 +159,9 @@ function toApiCharacter<R extends CharacterLinks>(row: R) {
         target: l.weapons,
       })),
     ),
+    haki: (character_haki ?? [])
+      .map((h) => h.haki)
+      .sort((a, b) => HAKI_ORDER.indexOf(a) - HAKI_ORDER.indexOf(b)),
   };
 }
 
@@ -235,13 +249,46 @@ function characterSelect(p: CharacterFilters): typeof CHARACTER_SELECT {
     // Left join + "is null" below = characters with no current fruit.
     select += ", fruit_filter:character_devil_fruits(devil_fruit_id)";
   }
+  if (p.haki) select += ", haki_filter:character_haki!inner(haki)";
   // Typed as the base select: the extra embeds are stripped by toApiCharacter.
   return select as typeof CHARACTER_SELECT;
+}
+
+/**
+ * Debut window for `debutArc`: the arc's chapter range (characters by
+ * first_chapter), or its episode range for anime-only filler arcs (by
+ * first_episode). `null` when the arc doesn't exist; an open end means the
+ * arc is still running.
+ */
+async function debutWindow(arc: NonNullable<CharacterFilters["debutArc"]>) {
+  const row = (await fetchRelease("arcs", arc)) as {
+    chapter_start: number | null;
+    chapter_end: number | null;
+    episode_start: number | null;
+    episode_end: number | null;
+  } | null;
+  if (!row) return null;
+  return row.chapter_start !== null
+    ? {
+        column: "first_chapter" as const,
+        from: row.chapter_start,
+        to: row.chapter_end,
+      }
+    : {
+        column: "first_episode" as const,
+        from: row.episode_start ?? 0,
+        to: row.episode_end,
+      };
 }
 
 async function fetchCharacters(params: GetCharactersParams) {
   const page = clampPage(params.page);
   const limit = clampLimit(params.limit);
+  const debut = params.debutArc
+    ? await debutWindow(params.debutArc)
+    : undefined;
+  // An arc that doesn't exist has no debuts.
+  if (debut === null) return { data: [], count: 0 };
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -277,6 +324,11 @@ async function fetchCharacters(params: GetCharactersParams) {
     if (params.hasDevilFruit === false && !params.devilFruit) {
       query = query.is("fruit_filter", null);
     }
+    if (params.haki) query = query.eq("haki_filter.haki", params.haki);
+    if (debut) {
+      query = query.gte(debut.column, debut.from);
+      if (debut.to !== null) query = query.lte(debut.column, debut.to);
+    }
     return query;
   };
 
@@ -293,7 +345,15 @@ export const getCharacters = unstable_cache(
   ["characters-list"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
+    tags: [
+      "characters",
+      "bounties",
+      "devil-fruits",
+      "affiliations",
+      "weapons",
+      "arcs",
+      "haki",
+    ],
   },
 );
 
@@ -313,7 +373,15 @@ export const getCharacterById = unstable_cache(
   ["character-by-id"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
+    tags: [
+      "characters",
+      "bounties",
+      "devil-fruits",
+      "affiliations",
+      "weapons",
+      "arcs",
+      "haki",
+    ],
   },
 );
 
@@ -799,6 +867,66 @@ export const getWeaponById = unstable_cache(fetchWeaponById, ["weapon-by-id"], {
   tags: ["weapons", "characters"],
 });
 
+export type GetHakiParams = { page: number; limit: number; q?: string };
+
+/** API shape: the junction count becomes `userCount`. */
+function withUserCount<
+  T extends { character_haki: { count: number }[] | null },
+>(row: T) {
+  const { character_haki, ...rest } = row;
+  return { ...rest, userCount: character_haki?.[0]?.count ?? 0 };
+}
+
+async function fetchHaki(params: GetHakiParams) {
+  const page = clampPage(params.page);
+  const limit = clampLimit(params.limit);
+  const build = (head = false) => {
+    let query = supabase
+      .from("haki")
+      .select("*, character_haki(count)", { count: "exact", head })
+      .order("sort", { ascending: true });
+    if (params.q) query = query.or(nameFilter(params.q));
+    return query;
+  };
+  const { data, count } = await pageWithTotal(
+    build().range((page - 1) * limit, page * limit - 1),
+    () => build(true),
+  );
+  return { data: data.map(withUserCount), count };
+}
+
+/** Cached haki list (three kinds), with how many characters can use each. */
+export const getHaki = unstable_cache(fetchHaki, ["haki-list"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["haki", "characters"],
+});
+
+async function fetchHakiBySlug(slug: string) {
+  const { data, error } = await supabase
+    .from("haki")
+    .select("*, character_haki(characters(id, name, image_url, status))")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { character_haki, ...rest } = data;
+  const users = (character_haki ?? [])
+    .flatMap((l) => (l.characters ? [l.characters] : []))
+    .sort(
+      (a, b) =>
+        displayCharacterNameForSort(a.name).localeCompare(
+          displayCharacterNameForSort(b.name),
+        ) || a.id.localeCompare(b.id),
+    );
+  return { ...rest, userCount: users.length, users };
+}
+
+/** Cached haki kind by slug, with every character who can use it. */
+export const getHakiBySlug = unstable_cache(fetchHakiBySlug, ["haki-by-slug"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["haki", "characters"],
+});
+
 export type GetAffiliationsParams = { page: number; limit: number; q?: string };
 
 const AFFILIATION_WITH_COUNT = "*, character_affiliations(count)";
@@ -974,7 +1102,7 @@ async function fetchCharacterProfile(id: string) {
   const { data, error } = await supabase
     .from("characters")
     .select(
-      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade))",
+      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade)), character_haki(haki)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -988,7 +1116,15 @@ export const getCharacterProfile = unstable_cache(
   ["character-profile"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
+    tags: [
+      "characters",
+      "bounties",
+      "devil-fruits",
+      "affiliations",
+      "weapons",
+      "arcs",
+      "haki",
+    ],
   },
 );
 

@@ -202,6 +202,7 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
         "devilFruits",
         "documentation",
         "episodes",
+        "haki",
         "islands",
         "movies",
         "openapi",
@@ -315,6 +316,45 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
       const missing = await get(`/api/${resource}/999999`);
       expect(missing.res.status).toBe(404);
       expect(missing.body).toEqual({ error: "Not found" });
+    });
+  });
+
+  describe("haki and debuts", () => {
+    it("lists the three kinds, and each detail's users all have that haki", async () => {
+      const { res, body } = await get("/api/haki");
+      expect(res.status).toBe(200);
+      expect((body as Item[]).map((h) => h.slug)).toEqual([
+        "observation",
+        "armament",
+        "conquerors",
+      ]);
+      const conq = (await get("/api/haki/conquerors")).body as Item & {
+        users: Item[];
+      };
+      expect(conq.userCount).toBe(conq.users.length);
+      const filtered = await get("/api/characters?haki=conquerors&limit=100");
+      expect(Number(filtered.res.headers.get("x-total-count"))).toBe(
+        conq.users.length,
+      );
+      for (const c of filtered.body as Item[]) {
+        expect(c.haki as string[]).toContain("conquerors");
+      }
+      expect((await get("/api/haki/color")).res.status).toBe(404);
+      expect((await get("/api/characters?haki=color")).res.status).toBe(400);
+    });
+
+    it("debutArc returns characters whose first chapter is inside the arc", async () => {
+      const arc = (await get("/api/arcs/1")).body as Item;
+      const { body } = await get("/api/characters?debutArc=1&limit=100");
+      expect((body as Item[]).length).toBeGreaterThan(0);
+      for (const c of body as Item[]) {
+        expect(c.first_chapter as number).toBeGreaterThanOrEqual(
+          arc.chapter_start as number,
+        );
+        expect(c.first_chapter as number).toBeLessThanOrEqual(
+          arc.chapter_end as number,
+        );
+      }
     });
   });
 

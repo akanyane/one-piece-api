@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   type AgeBand,
   buildCharactersListHref,
+  type HakiKind,
 } from "@/lib/characters-catalog-url";
 
 const LIMIT_OPTIONS = [12, 24, 36] as const;
@@ -16,6 +17,8 @@ export function CharactersPagination({
   count,
   q,
   ageBand,
+  haki,
+  debutArc,
 }: {
   page: number;
   limit: number;
@@ -23,6 +26,8 @@ export function CharactersPagination({
   count: number | null;
   q: string;
   ageBand: AgeBand;
+  haki?: HakiKind;
+  debutArc?: string;
 }) {
   const totalPages =
     count !== null ? Math.max(1, Math.ceil(count / limit)) : null;
@@ -31,7 +36,7 @@ export function CharactersPagination({
     totalPages !== null ? page < totalPages : resultCount >= limit;
 
   const href = (p: number, l = limit) =>
-    buildCharactersListHref({ page: p, limit: l, q, ageBand });
+    buildCharactersListHref({ page: p, limit: l, q, ageBand, haki, debutArc });
 
   return (
     <nav

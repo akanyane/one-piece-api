@@ -50,7 +50,7 @@ import {
   displayFruitName,
   subtitleFruitName,
 } from "@/lib/character-name";
-import { getCrewmates } from "@/lib/data";
+import { getCrewmates, getRelease } from "@/lib/data";
 import { formatBirthday } from "@/lib/format-birthday";
 import { SITE_URL } from "@/lib/site";
 import { cn, isUuid } from "@/lib/utils";
@@ -149,6 +149,35 @@ function ErrorState({ id }: { id: string }) {
   );
 }
 
+/** The three kinds of haki in canonical order, as written in Japanese. */
+const HAKI_SEALS = [
+  { kind: "observation", label: "Observation Haki", kanji: "見聞色" },
+  { kind: "armament", label: "Armament Haki", kanji: "武装色" },
+  { kind: "conquerors", label: "Conqueror's Haki", kanji: "覇王色" },
+] as const;
+
+type DebutChapter = {
+  number: number;
+  name: { en?: string | null };
+  arc: {
+    id: string;
+    number: number | null;
+    name: { en?: string | null };
+  } | null;
+};
+
+/** The chapter a character debuted in, with its arc; decoration, so failures render nothing. */
+async function loadDebutChapter(
+  number: number | null,
+): Promise<DebutChapter | null> {
+  if (!number) return null;
+  try {
+    return (await getRelease("chapters", { number })) as DebutChapter | null;
+  } catch {
+    return null;
+  }
+}
+
 /** Crewmates of the first active affiliation; decoration, so failures render nothing. */
 async function loadCrew(character: CharacterProfile) {
   const links = character.character_affiliations ?? [];
@@ -185,7 +214,13 @@ export default async function CharacterDetailPage({
   }
 
   const character = result.data;
-  const crew = await loadCrew(character);
+  const [crew, debut] = await Promise.all([
+    loadCrew(character),
+    loadDebutChapter(character.first_chapter),
+  ]);
+  const haki = HAKI_SEALS.filter(({ kind }) =>
+    (character.character_haki ?? []).some((h) => h.haki === kind),
+  );
 
   const title = displayCharacterName(character.name);
   const jp = nameField(character.name, "jp");
@@ -434,6 +469,77 @@ export default async function CharacterDetailPage({
                       </div>
                     ))}
                   </dl>
+                </Reveal>
+              ) : null}
+
+              {debut || character.first_episode ? (
+                <Reveal className="mt-12">
+                  <SectionTitle>Debut</SectionTitle>
+                  <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/70 p-5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      {debut ? (
+                        <p className="font-display text-lg font-medium text-pretty">
+                          <Link
+                            className="underline-offset-4 hover:text-primary hover:underline"
+                            href={`/chapters?order=oldest&limit=48&page=${Math.ceil(debut.number / 48)}`}
+                          >
+                            Chapter {debut.number}
+                          </Link>
+                          {debut.name.en ? (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              — {debut.name.en}
+                            </span>
+                          ) : null}
+                        </p>
+                      ) : null}
+                      <p className="text-sm text-muted-foreground">
+                        {[
+                          character.first_episode
+                            ? `Anime: episode ${character.first_episode}`
+                            : null,
+                          debut?.arc?.name.en ?? null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    {debut?.arc ? (
+                      <Link
+                        className="shrink-0 rounded-full border border-border/80 px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary"
+                        href={`/characters?debutArc=${debut.arc.number ?? debut.arc.id}`}
+                      >
+                        Who else debuted here
+                      </Link>
+                    ) : null}
+                  </div>
+                </Reveal>
+              ) : null}
+
+              {haki.length > 0 ? (
+                <Reveal className="mt-12">
+                  <SectionTitle>Haki</SectionTitle>
+                  <ul className="flex flex-wrap gap-2">
+                    {haki.map(({ kind, label, kanji }) => (
+                      <li key={kind}>
+                        <Link
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                            kind === "conquerors"
+                              ? "border-[#b42a1f]/40 bg-[#b42a1f]/10 text-[#b42a1f] hover:bg-[#b42a1f]/15 dark:text-[#ff7a6e]"
+                              : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
+                          )}
+                          href={`/characters?haki=${kind}`}
+                          title={`Everyone with ${label}`}
+                        >
+                          <span className="font-kana" lang="ja">
+                            {kanji}
+                          </span>
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </Reveal>
               ) : null}
 

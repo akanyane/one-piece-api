@@ -38,6 +38,7 @@ const RESOURCES: {
       devil_fruits: [],
       affiliations: [],
       weapons: [],
+      haki: [],
     },
   },
   {

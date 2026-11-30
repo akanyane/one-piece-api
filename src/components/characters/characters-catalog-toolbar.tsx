@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   type AgeBand,
   buildCharactersListHref,
+  type HakiKind,
 } from "@/lib/characters-catalog-url";
 import { cn } from "@/lib/utils";
 
@@ -17,16 +18,28 @@ const AGE_OPTIONS: { band: AgeBand; label: string }[] = [
   { band: "60+", label: "60+" },
 ];
 
+/** The three kinds, as they're written in Japanese: "color of …". */
+const HAKI_OPTIONS: { kind: HakiKind; label: string; kanji: string }[] = [
+  { kind: "observation", label: "Observation", kanji: "見聞色" },
+  { kind: "armament", label: "Armament", kanji: "武装色" },
+  { kind: "conquerors", label: "Conqueror's", kanji: "覇王色" },
+];
+
 export function CharactersCatalogToolbar({
   q,
   ageBand,
+  haki,
+  debutArc,
   limit,
 }: {
   q: string;
   ageBand: AgeBand;
+  haki?: HakiKind;
+  /** Kept on every link so the debut filter survives other filter changes. */
+  debutArc?: string;
   limit: number;
 }) {
-  const hasFilters = Boolean(q) || ageBand !== "all";
+  const hasFilters = Boolean(q) || ageBand !== "all" || Boolean(haki);
   const clearHref = buildCharactersListHref({
     page: 1,
     limit,
@@ -47,13 +60,17 @@ export function CharactersCatalogToolbar({
           {ageBand !== "all" ? (
             <input name="ageBand" type="hidden" value={ageBand} />
           ) : null}
+          {haki ? <input name="haki" type="hidden" value={haki} /> : null}
+          {debutArc ? (
+            <input name="debutArc" type="hidden" value={debutArc} />
+          ) : null}
           <div className="relative min-w-0 flex-1">
             <label className="sr-only" htmlFor="character-search">
               Search by name
             </label>
             <Search
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <input
               className={cn(
@@ -92,6 +109,8 @@ export function CharactersCatalogToolbar({
               limit,
               q,
               ageBand: band,
+              haki,
+              debutArc,
             });
             return (
               <Button
@@ -102,6 +121,41 @@ export function CharactersCatalogToolbar({
                 size="sm"
                 variant={active ? "default" : "outline"}
               >
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-[0.65rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          Haki
+        </p>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {HAKI_OPTIONS.map(({ kind, label, kanji }) => {
+            const active = haki === kind;
+            const href = buildCharactersListHref({
+              page: 1,
+              limit,
+              q,
+              ageBand,
+              haki: active ? undefined : kind,
+              debutArc,
+            });
+            return (
+              <Button
+                aria-pressed={active}
+                className="shrink-0 gap-1.5 rounded-full"
+                key={kind}
+                nativeButton={false}
+                render={<Link href={href} scroll={false} />}
+                size="sm"
+                variant={active ? "default" : "outline"}
+              >
+                <span className="font-kana text-[0.8rem]" lang="ja">
+                  {kanji}
+                </span>
                 {label}
               </Button>
             );
