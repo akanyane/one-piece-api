@@ -28,6 +28,7 @@
     "test:e2e": "vitest run --project e2e",
     "revalidate": "node --env-file-if-exists=.env scripts/revalidate.mjs",
     "sync:releases": "node --env-file-if-exists=.env scripts/sync-releases.mjs",
+    "sync:weapons": "node --env-file-if-exists=.env scripts/sync-weapons.mjs",
     "prepare": "husky"
   },
   "dependencies": {

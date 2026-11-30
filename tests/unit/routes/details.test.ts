@@ -32,7 +32,13 @@ const RESOURCES: {
     select: CHARACTER_SELECT,
     GET: getCharacter,
     row: { id: "x", bounties: [] },
-    expected: { id: "x", bounties: [], devil_fruits: [], affiliations: [] },
+    expected: {
+      id: "x",
+      bounties: [],
+      devil_fruits: [],
+      affiliations: [],
+      weapons: [],
+    },
   },
   {
     path: "devil-fruits",

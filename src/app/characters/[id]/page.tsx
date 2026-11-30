@@ -35,6 +35,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  CATEGORY_SEAL,
+  GRADE_SEAL,
+  Hanko,
+} from "@/components/weapons/weapon-certificate";
+import {
   type CharacterProfile,
   characterDossier,
   characterEpithet,
@@ -200,6 +205,11 @@ export default async function CharacterDetailPage({
   const fruits = (character.character_devil_fruits ?? []).flatMap((l) =>
     l.devil_fruits ? [{ ...l.devil_fruits, isActive: l.is_active }] : [],
   );
+  const weapons = (character.character_weapons ?? [])
+    .flatMap((l) =>
+      l.weapons ? [{ ...l.weapons, isActive: l.is_active }] : [],
+    )
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive));
   const affiliations = (character.character_affiliations ?? [])
     .flatMap((l) =>
       l.affiliations ? [{ ...l.affiliations, isActive: l.is_active }] : [],
@@ -484,6 +494,45 @@ export default async function CharacterDetailPage({
                         </li>
                       );
                     })}
+                  </ul>
+                </Reveal>
+              ) : null}
+
+              {weapons.length > 0 ? (
+                <Reveal className="mt-12">
+                  <SectionTitle>Weapons</SectionTitle>
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {weapons.map((w) => (
+                      <li key={w.id}>
+                        <Link
+                          className={cn(
+                            "origami group flex h-full items-center gap-3 p-4 pr-5 transition-transform duration-300 hover:-translate-y-0.5",
+                            !w.isActive && "opacity-75",
+                          )}
+                          href={`/weapons?q=${encodeURIComponent(displayCharacterName(w.name))}`}
+                        >
+                          <Hanko
+                            text={
+                              w.grade
+                                ? (GRADE_SEAL[w.grade] ?? "業物")
+                                : (CATEGORY_SEAL[
+                                    w.category as keyof typeof CATEGORY_SEAL
+                                  ] ?? "武")
+                            }
+                          />
+                          <div className="min-w-0">
+                            <p className="font-wanted truncate text-lg leading-tight uppercase">
+                              {displayCharacterName(w.name)}
+                            </p>
+                            <p className="truncate font-mono text-[0.6rem] tracking-[0.16em] text-[#1f1a16]/60 uppercase">
+                              {[w.grade, w.type].filter(Boolean).join(" · ") ||
+                                w.category}
+                              {w.isActive ? "" : " · former"}
+                            </p>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
                   </ul>
                 </Reveal>
               ) : null}

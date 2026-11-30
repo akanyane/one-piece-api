@@ -99,6 +99,16 @@ export function cardsFor(
       if (typeof it.episode_start === "number") {
         add(`ep. ${it.episode_start}–${it.episode_end ?? "…"}`);
       }
+    } else if (endpointId === "weapons") {
+      subtitle = typeof it.type === "string" ? it.type : "";
+      add(it.grade);
+      add(it.category);
+      const owners = (it.owners ?? []) as {
+        name?: unknown;
+        is_active?: boolean;
+      }[];
+      const current = owners.find((o) => o.is_active);
+      if (current?.name) add(displayCharacterName(current.name));
     } else if (endpointId === "affiliations") {
       subtitle =
         typeof it.memberCount === "number"

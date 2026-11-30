@@ -201,7 +201,7 @@ export const openApiSpec = {
     title: "One Piece API",
     version: "1.0.0",
     description:
-      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
+      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, weapons, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
     license: {
       name: "MIT",
       url: "https://github.com/akanyane/one-piece-api/blob/main/LICENSE",
@@ -225,6 +225,11 @@ export const openApiSpec = {
     { name: "Ships", description: "Pirate, Marine and other vessels." },
     { name: "Islands", description: "Islands, kingdoms and locations." },
     { name: "Affiliations", description: "Crews and organizations." },
+    {
+      name: "Weapons",
+      description:
+        "Swords, polearms, guns and other weapons, with sword grades and who wields them.",
+    },
     { name: "Chapters", description: "Manga chapters." },
     { name: "Volumes", description: "Manga volumes (tankōbon)." },
     { name: "Episodes", description: "Anime episodes." },
@@ -422,6 +427,45 @@ export const openApiSpec = {
       tag: "Affiliations",
       schema: "AffiliationDetail",
     }),
+    "/api/weapons": listOperation({
+      operationId: "listWeapons",
+      summary: "List weapons",
+      description:
+        "Weapons, best sword grades first (Supreme Grade → Grade, then ungraded), each with the characters who wield or wielded it (`owners`). Filter by `category` or `grade`; an invalid value answers 400.",
+      tag: "Weapons",
+      schema: "Weapon",
+      validates: true,
+      extraParams: [
+        searchParam("Filter by English, Japanese or romaji name.", "enma"),
+        {
+          name: "category",
+          in: "query",
+          description: "Only weapons of this kind.",
+          schema: {
+            type: "string",
+            enum: ["blade", "polearm", "projectile", "other"],
+          },
+        },
+        {
+          name: "grade",
+          in: "query",
+          description:
+            "Only blades of this grade. `supreme`, `great`, `skillful` or `grade` (the full name, e.g. `Supreme Grade`, also works).",
+          schema: {
+            type: "string",
+            enum: ["supreme", "great", "skillful", "grade"],
+          },
+        },
+      ],
+    }),
+    "/api/weapons/{id}": detailOperation({
+      operationId: "getWeapon",
+      summary: "Get a weapon",
+      description:
+        "A single weapon with its `owners`, same shape as a list item.",
+      tag: "Weapons",
+      schema: "Weapon",
+    }),
     ...releaseOperations({
       resource: "chapters",
       singular: "chapter",
@@ -612,6 +656,85 @@ export const openApiSpec = {
             description:
               "Crews and organizations, current first (`is_active: false` = former member).",
             items: ref("LinkedAffiliation"),
+          },
+          weapons: {
+            type: "array",
+            description:
+              "Weapons this character wields or wielded, current first (`is_active: false` = former owner).",
+            items: ref("LinkedWeapon"),
+          },
+        },
+      },
+      LinkedWeapon: {
+        type: "object",
+        required: ["id", "is_active"],
+        properties: {
+          id: { type: "string", format: "uuid" },
+          name: ref("LocalizedName"),
+          category: {
+            type: "string",
+            enum: ["blade", "polearm", "projectile", "other"],
+          },
+          type: nullable("string", { example: "Katana" }),
+          grade: nullable("string", {
+            enum: [
+              "Supreme Grade",
+              "Great Grade",
+              "Skillful Grade",
+              "Grade",
+              null,
+            ],
+          }),
+          image_url: nullable("string", { format: "uri" }),
+          is_active: {
+            type: "boolean",
+            description: "`true` while the character still holds it.",
+          },
+        },
+      },
+      Weapon: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          created_at: { type: "string", format: "date-time" },
+          slug: { type: "string", example: "enma" },
+          name: ref("LocalizedName"),
+          category: {
+            type: "string",
+            enum: ["blade", "polearm", "projectile", "other"],
+          },
+          type: nullable("string", {
+            description:
+              "Free text from the wiki, e.g. `Katana; Cursed sword`.",
+            example: "Katana",
+          }),
+          grade: nullable("string", {
+            description:
+              "Blade grade, best first: Supreme Grade (12), Great Grade (21), Skillful Grade (50), Grade (50). `null` when ungraded.",
+            enum: [
+              "Supreme Grade",
+              "Great Grade",
+              "Skillful Grade",
+              "Grade",
+              null,
+            ],
+          }),
+          meaning: nullable("string", {
+            description: "What the Japanese name means.",
+            example: "King of Hell",
+          }),
+          first_chapter: nullable("integer", {
+            minimum: 0,
+            description:
+              "First manga appearance (0 = the Strong World chapter).",
+          }),
+          first_episode: nullable("integer", { minimum: 0 }),
+          image_url: nullable("string", { format: "uri" }),
+          owners: {
+            type: "array",
+            description:
+              "Characters who wield or wielded it, current first (`is_active: false` = former owner).",
+            items: ref("LinkedCharacter"),
           },
         },
       },

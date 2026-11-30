@@ -33,6 +33,7 @@ import {
   MOVIE_FIELDS,
   SHIP_FIELDS,
   VOLUME_FIELDS,
+  WEAPON_FIELDS,
 } from "@/lib/api-fields";
 import { cn } from "@/lib/utils";
 
@@ -415,6 +416,7 @@ export default function DocumentationPage() {
   "episodes": "https://www.onepieceapi.com/api/episodes",
   "movies": "https://www.onepieceapi.com/api/movies",
   "arcs": "https://www.onepieceapi.com/api/arcs",
+  "weapons": "https://www.onepieceapi.com/api/weapons",
   "openapi": "https://www.onepieceapi.com/openapi.json",
   "documentation": "https://www.onepieceapi.com/documentation"
 }`}
@@ -758,6 +760,46 @@ export default function DocumentationPage() {
               <p className="mb-2 font-medium text-foreground">
                 Nested{" "}
                 <code className="font-mono text-[0.8125rem]">members[]</code>{" "}
+                items
+              </p>
+              <FieldTable rows={LINKED_CHARACTER_FIELDS} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Weapons</CardTitle>
+            <CardDescription>
+              Swords, polearms, guns and more, with sword grades and owners.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm text-muted-foreground">
+            <p>
+              <EndpointCode>GET /api/weapons</EndpointCode>
+            </p>
+            <p>
+              <strong className="text-foreground">Query:</strong> pagination via{" "}
+              <EndpointCode>?page=</EndpointCode> /{" "}
+              <EndpointCode>?limit=</EndpointCode>,{" "}
+              <EndpointCode>?q=</EndpointCode> to search by name,{" "}
+              <EndpointCode>?category=</EndpointCode> (blade, polearm,
+              projectile, other) and <EndpointCode>?grade=</EndpointCode>{" "}
+              (supreme, great, skillful, grade). Invalid values answer{" "}
+              <InlineCode>400</InlineCode>. Sorted by grade, best first.
+            </p>
+            <p>
+              <strong className="text-foreground">Detail:</strong>{" "}
+              <EndpointCode>{"GET /api/weapons/{id}"}</EndpointCode> returns one
+              object (same fields), or <InlineCode>404</InlineCode>. Each weapon
+              lists its <InlineCode>owners</InlineCode>, current first;
+              characters list theirs as <InlineCode>weapons</InlineCode>.
+            </p>
+            <FieldTable rows={WEAPON_FIELDS} />
+            <div>
+              <p className="mb-2 font-medium text-foreground">
+                Nested{" "}
+                <code className="font-mono text-[0.8125rem]">owners[]</code>{" "}
                 items
               </p>
               <FieldTable rows={LINKED_CHARACTER_FIELDS} />

@@ -14,6 +14,7 @@ export async function GET() {
     episodes: `${SITE_URL}/api/episodes`,
     movies: `${SITE_URL}/api/movies`,
     arcs: `${SITE_URL}/api/arcs`,
+    weapons: `${SITE_URL}/api/weapons`,
     openapi: `${SITE_URL}/openapi.json`,
     documentation: `${SITE_URL}/documentation`,
   });

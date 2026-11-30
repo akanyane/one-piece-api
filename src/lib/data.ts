@@ -26,6 +26,7 @@ export const CACHE_TAGS = [
   "episodes",
   "movies",
   "arcs",
+  "weapons",
 ] as const;
 export type CacheTag = (typeof CACHE_TAGS)[number];
 
@@ -84,9 +85,9 @@ function flattenLinks<T extends { id: string; name: unknown }>(
     );
 }
 
-/** Characters embed their bounties, devil fruits and affiliations. */
+/** Characters embed their bounties, devil fruits, affiliations and weapons. */
 const CHARACTER_SELECT =
-  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name))";
+  "*, bounties(*), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_affiliations(is_active, affiliations(id, name)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url))";
 
 type CharacterLinks = {
   character_devil_fruits: {
@@ -103,13 +104,25 @@ type CharacterLinks = {
     is_active: boolean | null;
     affiliations: { id: string; name: unknown } | null;
   }[];
+  character_weapons: {
+    is_active: boolean | null;
+    weapons: {
+      id: string;
+      name: unknown;
+      category: string;
+      type: string | null;
+      grade: string | null;
+      image_url: string | null;
+    } | null;
+  }[];
 };
 
-/** API shape: junction embeds become `devil_fruits[]` and `affiliations[]`. */
+/** API shape: junction embeds become `devil_fruits[]`, `affiliations[]` and `weapons[]`. */
 function toApiCharacter<R extends CharacterLinks>(row: R) {
   const {
     character_devil_fruits,
     character_affiliations,
+    character_weapons,
     // Filter-only embeds (see characterSelect); never part of the response.
     aff_filter: _aff,
     fruit_filter: _fruit,
@@ -127,6 +140,12 @@ function toApiCharacter<R extends CharacterLinks>(row: R) {
       (character_affiliations ?? []).map((l) => ({
         is_active: l.is_active,
         target: l.affiliations,
+      })),
+    ),
+    weapons: flattenLinks(
+      (character_weapons ?? []).map((l) => ({
+        is_active: l.is_active,
+        target: l.weapons,
       })),
     ),
   };
@@ -273,7 +292,7 @@ export const getCharacters = unstable_cache(
   ["characters-list"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations"],
+    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
   },
 );
 
@@ -293,7 +312,7 @@ export const getCharacterById = unstable_cache(
   ["character-by-id"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations"],
+    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
   },
 );
 
@@ -680,6 +699,87 @@ export function getRelease(table: ReleaseTable, key: ReleaseKey) {
   return releaseCaches[table].one(key);
 }
 
+export const WEAPON_CATEGORIES = [
+  "blade",
+  "polearm",
+  "projectile",
+  "other",
+] as const;
+export type WeaponCategory = (typeof WEAPON_CATEGORIES)[number];
+export const WEAPON_GRADES = [
+  "Supreme Grade",
+  "Great Grade",
+  "Skillful Grade",
+  "Grade",
+] as const;
+export type WeaponGrade = (typeof WEAPON_GRADES)[number];
+
+export type GetWeaponsParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  category?: WeaponCategory;
+  grade?: WeaponGrade;
+};
+
+/** Weapons embed who wields (or wielded) them. */
+const WEAPON_SELECT =
+  "*, character_weapons(is_active, characters(id, name, image_url, status))";
+
+/** API shape: `owners[]` (current first); `grade_rank` is a sort key only. */
+function toApiWeapon<
+  R extends { character_weapons: CharacterLink[]; grade_rank?: number },
+>(row: R) {
+  const { character_weapons, grade_rank: _rank, ...rest } = row;
+  return { ...rest, owners: characterLinks(character_weapons) };
+}
+
+async function fetchWeapons(params: GetWeaponsParams) {
+  const page = clampPage(params.page);
+  const limit = clampLimit(params.limit);
+
+  // Graded blades first (Supreme Grade → Grade), then the rest, by name.
+  const build = (head = false) => {
+    let query = supabase
+      .from("weapons")
+      .select(WEAPON_SELECT, { count: "exact", head })
+      .order("grade_rank", { ascending: true })
+      .order("slug", { ascending: true });
+    if (params.q) query = query.or(nameFilter(params.q));
+    if (params.category) query = query.eq("category", params.category);
+    if (params.grade) query = query.eq("grade", params.grade);
+    return query;
+  };
+
+  const { data, count } = await pageWithTotal(
+    build().range((page - 1) * limit, page * limit - 1),
+    () => build(true),
+  );
+  return { data: data.map(toApiWeapon), count };
+}
+
+/** Cached weapon list, best grades first. */
+export const getWeapons = unstable_cache(fetchWeapons, ["weapons-list"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["weapons", "characters"],
+});
+
+async function fetchWeaponById(id: string) {
+  const { data, error } = await supabase
+    .from("weapons")
+    .select(WEAPON_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toApiWeapon(data) : null;
+}
+
+/** Cached single weapon, same shape as a list item (with `owners`). */
+export const getWeaponById = unstable_cache(fetchWeaponById, ["weapon-by-id"], {
+  revalidate: REVALIDATE_SECONDS,
+  tags: ["weapons", "characters"],
+});
+
 export type GetAffiliationsParams = { page: number; limit: number; q?: string };
 
 const AFFILIATION_WITH_COUNT = "*, character_affiliations(count)";
@@ -786,6 +886,7 @@ async function fetchSiteStats() {
     "islands",
     "affiliations",
     ...RELEASE_TABLES,
+    "weapons",
   ] as const;
   const counts = await Promise.all(
     tables.map(async (table) => {
@@ -810,6 +911,7 @@ export const getSiteStats = unstable_cache(fetchSiteStats, ["site-stats"], {
     "islands",
     "affiliations",
     ...RELEASE_TABLES,
+    "weapons",
   ],
 });
 
@@ -853,7 +955,7 @@ async function fetchCharacterProfile(id: string) {
   const { data, error } = await supabase
     .from("characters")
     .select(
-      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url))",
+      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -867,7 +969,7 @@ export const getCharacterProfile = unstable_cache(
   ["character-profile"],
   {
     revalidate: REVALIDATE_SECONDS,
-    tags: ["characters", "bounties", "devil-fruits", "affiliations"],
+    tags: ["characters", "bounties", "devil-fruits", "affiliations", "weapons"],
   },
 );
 

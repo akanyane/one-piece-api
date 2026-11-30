@@ -15,6 +15,7 @@ import {
   MOVIE_FIELDS,
   SHIP_FIELDS,
   VOLUME_FIELDS,
+  WEAPON_FIELDS,
 } from "@/lib/api-fields";
 
 export type PlaygroundParam = {
@@ -70,6 +71,11 @@ const INDEX_FIELDS: ApiFieldRow[] = [
   },
   { field: "movies", type: "string", notes: "URL of the movies collection" },
   { field: "arcs", type: "string", notes: "URL of the arcs collection" },
+  {
+    field: "weapons",
+    type: "string",
+    notes: "URL of the weapons collection",
+  },
 ];
 
 const PAGINATION_PARAMS: PlaygroundParam[] = [
@@ -294,6 +300,30 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       { name: "type", placeholder: "canon", hint: "canon or filler" },
     ],
     fields: ARC_FIELDS,
+  },
+  {
+    id: "weapons",
+    label: "/api/weapons",
+    path: "/api/weapons",
+    title: "Weapons",
+    figure: "14",
+    description:
+      "Swords, polearms and guns, best sword grades first, with who wields each one.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "enma", hint: "name search" },
+      {
+        name: "category",
+        placeholder: "blade",
+        hint: "blade, polearm, projectile, other",
+      },
+      {
+        name: "grade",
+        placeholder: "supreme",
+        hint: "supreme, great, skillful, grade",
+      },
+    ],
+    fields: WEAPON_FIELDS,
   },
 ];
 

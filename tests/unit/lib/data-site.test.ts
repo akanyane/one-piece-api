@@ -95,6 +95,7 @@ describe("getSiteStats", () => {
       episodes: 1180,
       movies: 15,
       arcs: 49,
+      weapons: 92,
     };
     respond((q) => ({ count: counts[q.table] }));
     expect(await getSiteStats()).toEqual({ ...counts, affiliations: 0 });

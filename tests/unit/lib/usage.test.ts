@@ -30,6 +30,7 @@ describe("normalizeApiPath", () => {
       "episodes",
       "movies",
       "arcs",
+      "weapons",
     ].flatMap((r) => [
       [`/api/${r}`, `/api/${r}`],
       [`/api/${r}/`, `/api/${r}`],
@@ -334,6 +335,21 @@ describe("trackedParams on arc filters", () => {
     ).toEqual([
       { param: "page", value: "2-5" },
       { param: "type", value: "filler" },
+    ]);
+  });
+});
+
+describe("trackedParams on /api/weapons", () => {
+  it("records category and grade", () => {
+    expect(
+      trackedParams(
+        "/api/weapons",
+        new URLSearchParams("category=Blade&grade=supreme&q=Enma"),
+      ),
+    ).toEqual([
+      { param: "q", value: "enma" },
+      { param: "category", value: "blade" },
+      { param: "grade", value: "supreme" },
     ]);
   });
 });

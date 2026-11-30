@@ -9,8 +9,17 @@
 // SUPABASE_URL and SUPABASE_SECRET_KEY; with REVALIDATE_SECRET it also purges
 // the API cache for the synced resources afterwards.
 
-const WIKI_API = "https://onepiece.fandom.com/api.php";
-const USER_AGENT = "one-piece-api-sync/1.0 (+https://www.onepieceapi.com)";
+import {
+  clean,
+  infobox,
+  localized,
+  pages,
+  parseDate,
+  sleep,
+  templateParts,
+  wiki,
+} from "./lib/wiki.mjs";
+
 // Arcs last: they link the chapters and episodes synced before them.
 const ALL = ["chapters", "volumes", "episodes", "movies", "arcs"];
 
@@ -32,51 +41,6 @@ if (!dryRun && (!SUPABASE_URL || !SUPABASE_KEY)) {
 }
 
 const today = new Date().toISOString().slice(0, 10);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/** POST to the wiki API (form-encoded, so long title lists fit), with retries. */
-async function wiki(params) {
-  const body = new URLSearchParams({
-    ...params,
-    format: "json",
-    formatversion: "2",
-  });
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const res = await fetch(WIKI_API, {
-        method: "POST",
-        body,
-        headers: { "user-agent": USER_AGENT },
-        signal: AbortSignal.timeout(60_000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (error) {
-      if (attempt >= 4) throw error;
-      console.warn(`wiki retry ${attempt + 1}: ${error.message}`);
-      await sleep(2000 * (attempt + 1));
-    }
-  }
-}
-
-/** Wikitext of pages by title, 50 per request. Missing pages are left out. */
-async function pages(titles) {
-  const out = new Map();
-  for (let i = 0; i < titles.length; i += 50) {
-    const d = await wiki({
-      action: "query",
-      prop: "revisions",
-      rvprop: "content",
-      rvslots: "main",
-      titles: titles.slice(i, i + 50).join("|"),
-    });
-    for (const p of d.query.pages) {
-      if (!p.missing) out.set(p.title, p.revisions[0].slots.main.content);
-    }
-    await sleep(300);
-  }
-  return out;
-}
 
 /** "Chapter 1", "Chapter 2", … until a whole batch of 50 is missing. */
 async function numberedPages(prefix) {
@@ -112,118 +76,8 @@ async function expandEach(template, prefix, numbers) {
   return out;
 }
 
-/** Splits on `sep` outside of `{{…}}` and `[[…]]`. */
-function splitTopLevel(text, sep) {
-  const parts = [];
-  let depth = 0;
-  let cur = "";
-  for (let i = 0; i < text.length; i++) {
-    const two = text.slice(i, i + 2);
-    if (two === "{{" || two === "[[") {
-      depth++;
-      cur += two;
-      i++;
-    } else if ((two === "}}" || two === "]]") && depth > 0) {
-      depth--;
-      cur += two;
-      i++;
-    } else if (text[i] === sep && depth === 0) {
-      parts.push(cur);
-      cur = "";
-    } else {
-      cur += text[i];
-    }
-  }
-  parts.push(cur);
-  return parts;
-}
-
-/** Positional and named parts of the first `{{<name>|…}}` at or after `from`, or null. */
-function templateParts(text, name, from = 0) {
-  const start = text.indexOf(`{{${name}`, from);
-  if (start < 0) return null;
-  let depth = 0;
-  let end = start;
-  for (; end < text.length; end++) {
-    if (text.startsWith("{{", end)) {
-      depth++;
-      end++;
-    } else if (text.startsWith("}}", end)) {
-      depth--;
-      end++;
-      if (depth === 0) break;
-    }
-  }
-  const body = text.slice(start + 2 + name.length, end - 1);
-  return splitTopLevel(body, "|").slice(1);
-}
-
-/** Named fields of the first `{{<name> …}}` infobox, raw wikitext values. */
-function infobox(text, name) {
-  const parts = templateParts(text, name);
-  if (!parts) return null;
-  const fields = {};
-  for (const part of parts) {
-    const eq = part.indexOf("=");
-    if (eq > 0) fields[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
-  }
-  return fields;
-}
-
-/** Wikitext → plain text: Ruby keeps its base text, links keep their label. */
-function clean(value) {
-  if (!value) return "";
-  let s = value
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<ref[^>]*\/>/g, "")
-    .replace(/<ref[\s\S]*?<\/ref>/g, "");
-  for (let i = 0; i < 4; i++) {
-    s = s
-      .replace(/\{\{Ruby\|([^|{}]*)\|[^{}]*\}\}/gi, "$1")
-      .replace(/\{\{-\}\}/g, " ")
-      .replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1")
-      .replace(/\{\{[^{}]*\}\}/g, "");
-  }
-  return s
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/'{2,}/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-const MONTHS = [
-  "january",
-  "february",
-  "march",
-  "april",
-  "may",
-  "june",
-  "july",
-  "august",
-  "september",
-  "october",
-  "november",
-  "december",
-];
-
-/** First "Month D, YYYY" in the text as YYYY-MM-DD, or null. */
-function parseDate(value) {
-  const m = clean(value).match(
-    /([A-Za-z]+) (\d{1,2})(?:st|nd|rd|th)?, (\d{4})/,
-  );
-  if (!m) return null;
-  const month = MONTHS.indexOf(m[1].toLowerCase());
-  if (month < 0) return null;
-  return `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-}
-
 const released = (date) => date !== null && date <= today;
 const isTba = (s) => !s || /^(TBA|TBD|N\/A)$/i.test(s);
-
-function localized(en, jp, romaji) {
-  return { en: en || null, jp: jp || null, romaji: romaji || null };
-}
 
 async function chapters() {
   const texts = await numberedPages("Chapter");

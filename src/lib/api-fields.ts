@@ -232,6 +232,40 @@ export const ARC_RELATION_FIELDS: ApiFieldRow[] = [
   },
 ];
 
+const WEAPON_FIELD_DEFS: FieldDef<string>[] = [
+  { key: "id", type: "string", notes: "UUID primary key" },
+  { key: "created_at", type: "string", notes: "ISO 8601 timestamp" },
+  { key: "slug", type: "string", notes: "Stable key, e.g. enma" },
+  {
+    key: "name",
+    type: "object",
+    notes: "CharacterNameJson shape (en, jp, romaji)",
+  },
+  {
+    key: "category",
+    type: "string",
+    notes: "blade, polearm, projectile or other",
+  },
+  { key: "type", type: "string | null", notes: "e.g. Katana; Cursed sword" },
+  {
+    key: "grade",
+    type: "string | null",
+    notes:
+      "Supreme Grade, Great Grade, Skillful Grade, Grade; null if ungraded",
+  },
+  { key: "meaning", type: "string | null", notes: "Meaning of the name" },
+  { key: "first_chapter", type: "number | null", notes: "First appearance" },
+  { key: "first_episode", type: "number | null" },
+  { key: "image_url", type: "string | null" },
+  {
+    key: "owners",
+    type: "array",
+    notes: "Characters who wield or wielded it, current first",
+  },
+];
+
+export const WEAPON_FIELDS = toRows(WEAPON_FIELD_DEFS);
+
 export const ARC_FIELDS = toRows(ARC_FIELD_DEFS);
 export const CHAPTER_FIELDS = toRows(CHAPTER_FIELD_DEFS);
 export const VOLUME_FIELDS = toRows(VOLUME_FIELD_DEFS);
@@ -263,6 +297,12 @@ export const CHARACTER_RELATION_FIELDS: ApiFieldRow[] = [
     field: "affiliations",
     type: "array",
     notes: "Crews and organizations, current first; items below",
+  },
+  {
+    field: "weapons",
+    type: "array",
+    notes:
+      "Weapons wielded, current first (id, name, category, type, grade, image_url, is_active)",
   },
 ];
 
