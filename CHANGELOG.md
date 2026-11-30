@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.23.0...one-piece-api-v0.24.0) (2026-11-30)
+
+
+### Features
+
+* add story arcs ([3cbb03c](https://github.com/akanyane/one-piece-api/commit/3cbb03cf07cfd662513d667d4ee00faddf151fe1))
+* add story arcs ([439409b](https://github.com/akanyane/one-piece-api/commit/439409b4e2730ef4abc753aad396427be2cd9ce5))
+
 ## [0.23.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.22.0...one-piece-api-v0.23.0) (2026-11-30)
 
 
