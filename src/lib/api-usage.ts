@@ -11,6 +11,9 @@ import { isUuid } from "@/lib/uuid";
 /** User-agent prefix of the e2e test suite; its requests are never counted. */
 export const E2E_USER_AGENT = "one-piece-api-e2e";
 
+/** /api/haki/{slug} takes one of the three kinds; anything else is {invalid}. */
+const HAKI_SLUGS = new Set(["observation", "armament", "conquerors"]);
+
 const KNOWN_PATHS = new Set([
   "/api",
   "/api/characters",
@@ -25,6 +28,7 @@ const KNOWN_PATHS = new Set([
   "/api/movies",
   "/api/arcs",
   "/api/weapons",
+  "/api/haki",
   "/openapi.json",
 ]);
 
@@ -50,6 +54,9 @@ export function normalizeApiPath(pathname: string): string {
     if (isUuid(detail[2])) return `${detail[1]}/{id}`;
     if (NUMBERED.has(detail[1]) && RELEASE_NUMBER.test(detail[2])) {
       return `${detail[1]}/{number}`;
+    }
+    if (detail[1] === "/api/haki" && HAKI_SLUGS.has(detail[2].toLowerCase())) {
+      return "/api/haki/{slug}";
     }
     return `${detail[1]}/{invalid}`;
   }
@@ -112,6 +119,8 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
     "affiliation",
     "devilFruit",
     "hasDevilFruit",
+    "haki",
+    "debutArc",
   ],
   "/api/devil-fruits": ["page", "limit", "q"],
   "/api/bounties": ["page", "limit", "q", "isActive", "sort"],
@@ -124,11 +133,12 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
   "/api/movies": ["page", "limit", "q"],
   "/api/arcs": ["page", "limit", "q", "type"],
   "/api/weapons": ["page", "limit", "q", "category", "grade"],
+  "/api/haki": ["page", "limit", "q"],
 };
 /** Accepted aliases of `q`; recorded under their own name to see how often they're used. */
 const SEARCH_ALIASES = ["search", "name"];
 const MAX_PARAMS = 8;
-const ID_PARAMS = new Set(["affiliation", "devilFruit", "arc"]);
+const ID_PARAMS = new Set(["affiliation", "devilFruit", "arc", "debutArc"]);
 
 export type ParamUse = { param: string; value: string };
 
@@ -173,6 +183,11 @@ export function trackedParams(
     return RELEASE_NUMBER.test(number)
       ? [{ param: "number", value: number }]
       : [];
+  }
+  if (path === "/api/haki/{slug}") {
+    // normalizeApiPath only lets the three known slugs through.
+    const slug = pathname.replace(/\/+$/, "").split("/").pop() ?? "";
+    return [{ param: "slug", value: slug.toLowerCase() }];
   }
   const listParams = LIST_PARAMS[path];
   if (!listParams) return [];

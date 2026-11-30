@@ -26,6 +26,7 @@ import {
   DEVIL_FRUIT_FIELDS,
   DEVIL_FRUIT_RELATION_FIELDS,
   EPISODE_FIELDS,
+  HAKI_FIELDS,
   ISLAND_FIELDS,
   LINKED_AFFILIATION_FIELDS,
   LINKED_CHARACTER_FIELDS,
@@ -417,6 +418,7 @@ export default function DocumentationPage() {
   "movies": "https://www.onepieceapi.com/api/movies",
   "arcs": "https://www.onepieceapi.com/api/arcs",
   "weapons": "https://www.onepieceapi.com/api/weapons",
+  "haki": "https://www.onepieceapi.com/api/haki",
   "openapi": "https://www.onepieceapi.com/openapi.json",
   "documentation": "https://www.onepieceapi.com/documentation"
 }`}
@@ -502,6 +504,17 @@ export default function DocumentationPage() {
                 <EndpointCode>?hasDevilFruit=</EndpointCode>{" "}
                 <InlineCode>true</InlineCode> or <InlineCode>false</InlineCode>:
                 characters who currently have a devil fruit, or who don&apos;t.
+              </li>
+              <li>
+                <EndpointCode>?haki=</EndpointCode>{" "}
+                <InlineCode>observation</InlineCode>,{" "}
+                <InlineCode>armament</InlineCode> or{" "}
+                <InlineCode>conquerors</InlineCode>: characters who can use it.
+              </li>
+              <li>
+                <EndpointCode>?debutArc=</EndpointCode> an arc id or canon arc
+                number: characters who debuted in it (e.g.{" "}
+                <InlineCode>31</InlineCode> for Wano Country).
               </li>
               <li>
                 Filters combine with AND, e.g.{" "}
@@ -764,6 +777,28 @@ export default function DocumentationPage() {
               </p>
               <FieldTable rows={LINKED_CHARACTER_FIELDS} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Haki</CardTitle>
+            <CardDescription>
+              Observation, Armament and Conqueror&apos;s Haki, and who can use
+              each.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm text-muted-foreground">
+            <p>
+              <EndpointCode>GET /api/haki</EndpointCode> lists the three kinds
+              with a <InlineCode>userCount</InlineCode>.{" "}
+              <EndpointCode>{"GET /api/haki/{slug}"}</EndpointCode> (e.g.{" "}
+              <InlineCode>conquerors</InlineCode>) adds every user. Characters
+              list theirs as <InlineCode>haki</InlineCode>, and{" "}
+              <EndpointCode>/api/characters?haki=conquerors</EndpointCode>{" "}
+              filters by it.
+            </p>
+            <FieldTable rows={HAKI_FIELDS} />
           </CardContent>
         </Card>
 

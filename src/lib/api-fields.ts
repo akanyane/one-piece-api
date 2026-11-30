@@ -32,6 +32,12 @@ const CHARACTER_FIELD_DEFS: FieldDef<keyof Tables<"characters">>[] = [
     notes:
       "Free-form extra fields, e.g. origin, epithet, occupation, affiliation, first_appearance",
   },
+  {
+    key: "first_chapter",
+    type: "number | null",
+    notes: "Manga debut, from first_appearance; null for anime/SBS/novel-only",
+  },
+  { key: "first_episode", type: "number | null", notes: "Anime debut" },
 ];
 
 const BOUNTY_FIELD_DEFS: FieldDef<keyof Tables<"bounties">>[] = [
@@ -266,6 +272,24 @@ const WEAPON_FIELD_DEFS: FieldDef<string>[] = [
 
 export const WEAPON_FIELDS = toRows(WEAPON_FIELD_DEFS);
 
+export const HAKI_FIELDS: ApiFieldRow[] = [
+  {
+    field: "slug",
+    type: "string",
+    notes: "observation, armament or conquerors (the id in the path)",
+  },
+  { field: "created_at", type: "string", notes: "ISO 8601 timestamp" },
+  { field: "name", type: "object", notes: "en, jp, romaji" },
+  { field: "description", type: "string" },
+  { field: "sort", type: "number", notes: "Canonical order" },
+  { field: "userCount", type: "number", notes: "Characters who can use it" },
+  {
+    field: "users",
+    type: "array",
+    notes: "GET /api/haki/{slug} only: id, name, image_url, status",
+  },
+];
+
 export const ARC_FIELDS = toRows(ARC_FIELD_DEFS);
 export const CHAPTER_FIELDS = toRows(CHAPTER_FIELD_DEFS);
 export const VOLUME_FIELDS = toRows(VOLUME_FIELD_DEFS);
@@ -297,6 +321,12 @@ export const CHARACTER_RELATION_FIELDS: ApiFieldRow[] = [
     field: "affiliations",
     type: "array",
     notes: "Crews and organizations, current first; items below",
+  },
+  {
+    field: "haki",
+    type: "string[]",
+    notes:
+      "observation, armament, conquerors (the kinds this character can use)",
   },
   {
     field: "weapons",

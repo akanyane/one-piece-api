@@ -141,7 +141,15 @@ describe("GET /api/characters: every combination of status × affiliation × dev
       page: 1,
       limit: 20,
       total: 1,
-      body: [{ id: "a", devil_fruits: [], affiliations: [], weapons: [] }],
+      body: [
+        {
+          id: "a",
+          devil_fruits: [],
+          affiliations: [],
+          weapons: [],
+          haki: [],
+        },
+      ],
     });
   });
 });

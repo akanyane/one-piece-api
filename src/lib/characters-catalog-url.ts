@@ -1,5 +1,22 @@
 import { isUuid } from "@/lib/uuid";
 
+/** A canon arc number in a query string: positive integer, no sign or leading zeros. */
+const ARC_NUMBER = /^[1-9]\d{0,5}$/;
+
+export const HAKI_KINDS = ["observation", "armament", "conquerors"] as const;
+export type HakiKind = (typeof HAKI_KINDS)[number];
+
+/** Accepted spellings per kind; the wiki calls Conqueror's "Supreme King". */
+const HAKI_ALIASES: Record<string, HakiKind> = {
+  observation: "observation",
+  armament: "armament",
+  conquerors: "conquerors",
+  conqueror: "conquerors",
+  "conqueror's": "conquerors",
+  "supreme king": "conquerors",
+  "supreme-king": "conquerors",
+};
+
 export type AgeBand = "all" | "0-12" | "13-17" | "18-29" | "30-59" | "60+";
 
 const AGE_BANDS = new Set<AgeBand>([
@@ -10,6 +27,25 @@ const AGE_BANDS = new Set<AgeBand>([
   "30-59",
   "60+",
 ]);
+
+/** Debut arc from a site URL (canon number or UUID); anything else means no filter. */
+export function parseDebutArc(
+  raw: string | string[] | undefined,
+): { id: string } | { number: number } | undefined {
+  const v = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  if (!v) return undefined;
+  if (isUuid(v)) return { id: v };
+  if (ARC_NUMBER.test(v)) return { number: Number(v) };
+  return undefined;
+}
+
+/** Haki kind from a site URL; anything unknown means no filter. */
+export function parseHakiKind(
+  raw: string | string[] | undefined,
+): HakiKind | undefined {
+  const v = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  return v ? HAKI_ALIASES[v] : undefined;
+}
 
 export function parseAgeBand(raw: string | string[] | undefined): AgeBand {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -35,6 +71,9 @@ export function buildCharactersListHref(opts: {
   limit: number;
   q: string;
   ageBand: AgeBand;
+  haki?: HakiKind;
+  /** Arc number or UUID, as given. */
+  debutArc?: string;
 }): string {
   const params = new URLSearchParams({
     page: String(opts.page),
@@ -42,6 +81,8 @@ export function buildCharactersListHref(opts: {
   });
   if (opts.q) params.set("q", opts.q);
   if (opts.ageBand !== "all") params.set("ageBand", opts.ageBand);
+  if (opts.haki) params.set("haki", opts.haki);
+  if (opts.debutArc) params.set("debutArc", opts.debutArc);
   return `/characters?${params.toString()}`;
 }
 
@@ -76,10 +117,14 @@ export type CharacterFilters = {
   devilFruit?: string;
   /** `true`: eats a devil fruit now; `false`: doesn't. */
   hasDevilFruit?: boolean;
+  /** Characters who can use this kind of haki. */
+  haki?: HakiKind;
+  /** Characters whose debut falls in this arc (UUID or canon number). */
+  debutArc?: { id: string } | { number: number };
 };
 
 /**
- * `status`, `affiliation`, `devilFruit` and `hasDevilFruit` from a public API
+ * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki` and `debutArc` from a public API
  * request. Blank values count as absent; anything else that isn't valid is an
  * error (a 400), so a typo never silently returns every character.
  */
@@ -111,6 +156,26 @@ export function parseCharacterFilters(
       return { error: "Invalid hasDevilFruit: use true or false" };
     }
     filters.hasDevilFruit = has === "true";
+  }
+
+  const haki = get("haki")?.toLowerCase();
+  if (haki) {
+    const match = HAKI_ALIASES[haki];
+    if (!match) {
+      return { error: "Invalid haki: use observation, armament or conquerors" };
+    }
+    filters.haki = match;
+  }
+
+  const arc = get("debutArc")?.toLowerCase();
+  if (arc) {
+    if (isUuid(arc)) filters.debutArc = { id: arc };
+    else if (ARC_NUMBER.test(arc)) filters.debutArc = { number: Number(arc) };
+    else {
+      return {
+        error: "Invalid debutArc: expected a UUID or a canon arc number",
+      };
+    }
   }
 
   if (filters.devilFruit && filters.hasDevilFruit === false) {

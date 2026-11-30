@@ -201,7 +201,7 @@ export const openApiSpec = {
     title: "One Piece API",
     version: "1.0.0",
     description:
-      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, bounties, ships, islands, affiliations, weapons, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
+      "Free, read-only REST API for the One Piece manga/anime: characters, devil fruits, haki, bounties, ships, islands, affiliations, weapons, and the release catalog (manga chapters and volumes, anime episodes, movies, story arcs). No API key or authentication. CORS is enabled for every origin, so it can be called straight from the browser. List endpoints return a plain JSON array; pagination metadata is in the `X-Total-Count` and `Link` response headers. Fair use: 3,000 requests per minute per IP; above that the edge answers `429 Too Many Requests`.",
     license: {
       name: "MIT",
       url: "https://github.com/akanyane/one-piece-api/blob/main/LICENSE",
@@ -221,6 +221,10 @@ export const openApiSpec = {
         "Named characters with their bounties, devil fruits and affiliations.",
     },
     { name: "Devil Fruits", description: "Devil fruits and their models." },
+    {
+      name: "Haki",
+      description: "The three kinds of haki and who can use them.",
+    },
     { name: "Bounties", description: "Bounties issued on characters." },
     { name: "Ships", description: "Pirate, Marine and other vessels." },
     { name: "Islands", description: "Islands, kingdoms and locations." },
@@ -267,7 +271,7 @@ export const openApiSpec = {
       operationId: "listCharacters",
       summary: "List characters",
       description:
-        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit or `hasDevilFruit`. Filters combine with AND. An invalid `status`, id or boolean answers 400.",
+        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki` or the arc they debuted in (`debutArc`). Filters combine with AND. An invalid value answers 400.",
       tag: "Characters",
       schema: "Character",
       validates: true,
@@ -313,6 +317,24 @@ export const openApiSpec = {
             "`true`: only characters who currently have a devil fruit. `false`: only those who don't.",
           schema: { type: "string", enum: ["true", "false"] },
         },
+        {
+          name: "haki",
+          in: "query",
+          description:
+            "Only characters who can use this haki. `conqueror` and `supreme-king` also mean `conquerors`.",
+          schema: {
+            type: "string",
+            enum: ["observation", "armament", "conquerors"],
+          },
+        },
+        {
+          name: "debutArc",
+          in: "query",
+          description:
+            "Only characters who debuted in this arc: its UUID or a canon arc number (`31` = Wano Country). Uses `first_chapter`, or `first_episode` for filler arcs.",
+          schema: { type: "string" },
+          example: "31",
+        },
       ],
     }),
     "/api/characters/{id}": detailOperation({
@@ -334,6 +356,46 @@ export const openApiSpec = {
         searchParam("Filter by fruit name or Zoan model name.", "nika"),
       ],
     }),
+    "/api/haki": listOperation({
+      operationId: "listHaki",
+      summary: "List haki",
+      description:
+        "The three kinds of haki (Observation, Armament, Conqueror's), with how many characters can use each (`userCount`).",
+      tag: "Haki",
+      schema: "Haki",
+      extraParams: [
+        searchParam("Filter by English, Japanese or romaji name.", "armament"),
+      ],
+    }),
+    "/api/haki/{slug}": {
+      get: {
+        operationId: "getHaki",
+        summary: "Get a haki",
+        description:
+          "One kind of haki with every character who can use it (`users`).",
+        tags: ["Haki"],
+        parameters: [
+          {
+            name: "slug",
+            in: "path",
+            required: true,
+            description: "The kind of haki.",
+            schema: {
+              type: "string",
+              enum: ["observation", "armament", "conquerors"],
+            },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "The haki and its users.",
+            content: { "application/json": { schema: ref("HakiDetail") } },
+          },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/ServerError" },
+        },
+      },
+    },
     "/api/devil-fruits/{id}": detailOperation({
       operationId: "getDevilFruit",
       summary: "Get a devil fruit",
@@ -663,7 +725,65 @@ export const openApiSpec = {
               "Weapons this character wields or wielded, current first (`is_active: false` = former owner).",
             items: ref("LinkedWeapon"),
           },
+          haki: {
+            type: "array",
+            description:
+              "Kinds of haki this character can use, in canonical order.",
+            items: {
+              type: "string",
+              enum: ["observation", "armament", "conquerors"],
+            },
+          },
+          first_chapter: nullable("integer", {
+            minimum: 0,
+            description:
+              "Manga debut (from `extra_data.first_appearance`); `null` for anime-, SBS- or novel-only debuts.",
+          }),
+          first_episode: nullable("integer", {
+            minimum: 0,
+            description: "Anime debut, when there is one.",
+          }),
         },
+      },
+      Haki: {
+        type: "object",
+        properties: {
+          slug: {
+            type: "string",
+            enum: ["observation", "armament", "conquerors"],
+          },
+          created_at: { type: "string", format: "date-time" },
+          name: ref("LocalizedName"),
+          description: { type: "string" },
+          sort: { type: "integer" },
+          userCount: {
+            type: "integer",
+            description: "Characters who can use it.",
+          },
+        },
+      },
+      HakiDetail: {
+        allOf: [
+          ref("Haki"),
+          {
+            type: "object",
+            properties: {
+              users: {
+                type: "array",
+                description: "Every character who can use it, by name.",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string", format: "uuid" },
+                    name: ref("LocalizedName"),
+                    image_url: nullable("string", { format: "uri" }),
+                    status: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+        ],
       },
       LinkedWeapon: {
         type: "object",

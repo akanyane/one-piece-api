@@ -11,6 +11,7 @@ import {
   DEVIL_FRUIT_FIELDS,
   DEVIL_FRUIT_RELATION_FIELDS,
   EPISODE_FIELDS,
+  HAKI_FIELDS,
   ISLAND_FIELDS,
   MOVIE_FIELDS,
   SHIP_FIELDS,
@@ -76,6 +77,7 @@ const INDEX_FIELDS: ApiFieldRow[] = [
     type: "string",
     notes: "URL of the weapons collection",
   },
+  { field: "haki", type: "string", notes: "URL of the haki collection" },
 ];
 
 const PAGINATION_PARAMS: PlaygroundParam[] = [
@@ -127,6 +129,12 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
         hint: "current user",
       },
       { name: "hasDevilFruit", placeholder: "true", hint: "true or false" },
+      {
+        name: "haki",
+        placeholder: "conquerors",
+        hint: "observation, armament, conquerors",
+      },
+      { name: "debutArc", placeholder: "31", hint: "arc number or uuid" },
     ],
     fields: [...CHARACTER_FIELDS, ...CHARACTER_RELATION_FIELDS],
   },
@@ -324,6 +332,20 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       },
     ],
     fields: WEAPON_FIELDS,
+  },
+  {
+    id: "haki",
+    label: "/api/haki",
+    path: "/api/haki",
+    title: "Haki",
+    figure: "15",
+    description:
+      "The three kinds of haki and how many characters can use each. Filter characters with ?haki=.",
+    params: [
+      ...PAGINATION_PARAMS,
+      { name: "q", placeholder: "armament", hint: "name search" },
+    ],
+    fields: HAKI_FIELDS,
   },
 ];
 
