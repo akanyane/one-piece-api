@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.24.0...one-piece-api-v0.25.0) (2026-11-30)
+
+
+### Features
+
+* **site:** themed cards for chapters, volumes, episodes, movies and arcs ([6b94e46](https://github.com/akanyane/one-piece-api/commit/6b94e467a41ea79bbd4bbd9759264995d83613c7))
+* **site:** themed cards for chapters, volumes, episodes, movies and arcs ([873d5a3](https://github.com/akanyane/one-piece-api/commit/873d5a3ef8bf3f6184b2a40e4fa065eb6077b51f))
+
 ## [0.24.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.23.0...one-piece-api-v0.24.0) (2026-11-30)
 
 
