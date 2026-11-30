@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.21.0...one-piece-api-v0.22.0) (2026-11-30)
+
+
+### Features
+
+* **api:** add chapters, volumes, episodes and movies ([5a0f1df](https://github.com/akanyane/one-piece-api/commit/5a0f1dfcbb5ad6e1f23365574cf8a19e71025ec9))
+* **api:** add chapters, volumes, episodes and movies ([ff014cf](https://github.com/akanyane/one-piece-api/commit/ff014cfd152dfc16fad75243809add7620c47f8b))
+
 ## [0.21.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.20.0...one-piece-api-v0.21.0) (2026-11-26)
 
 
