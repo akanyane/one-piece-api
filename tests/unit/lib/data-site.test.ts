@@ -9,9 +9,11 @@ import {
   getCharacters,
   getCrewmates,
   getDevilFruitProfile,
+  getIslands,
   getMostWanted,
   getRelatedFruits,
   getReleases,
+  getShips,
   getSiteStats,
 } from "@/lib/data";
 import { call, calls, recorded, respond } from "../../helpers/supabase-mock";
@@ -38,6 +40,22 @@ describe("getReleases (site catalog)", () => {
     expect(calls(recorded[0], "order")).toEqual([
       ["episode_start", { ascending: false, nullsFirst: false }],
       ["chapter_start", { ascending: false, nullsFirst: false }],
+      ["id", { ascending: true }],
+    ]);
+  });
+});
+
+describe("getShips / getIslands (site catalog)", () => {
+  it.each([
+    ["ships", getShips],
+    ["islands", getIslands],
+  ] as const)("%s: imagesFirst puts rows with art first", async (table, fn) => {
+    respond(() => ({ data: [], count: 0 }));
+    await fn({ page: 1, limit: 12, imagesFirst: true });
+    expect(recorded[0].table).toBe(table);
+    expect(calls(recorded[0], "order")).toEqual([
+      ["image_url", { ascending: true, nullsFirst: false }],
+      ["created_at", { ascending: false }],
       ["id", { ascending: true }],
     ]);
   });

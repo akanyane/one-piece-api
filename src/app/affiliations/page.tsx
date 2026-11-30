@@ -166,11 +166,11 @@ export default async function AffiliationsPage({
                 })),
               }}
             />
-            <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
               {result.data.map((affiliation, i) => (
                 <li key={affiliation.id}>
                   <Reveal className="h-full" index={i}>
-                    <AffiliationCard affiliation={affiliation} />
+                    <AffiliationCard affiliation={affiliation} index={i} />
                   </Reveal>
                 </li>
               ))}

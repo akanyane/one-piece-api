@@ -49,7 +49,7 @@ async function fetchShips(
   { ok: true; data: ApiShipRow[]; count: number | null } | { ok: false }
 > {
   try {
-    const { data, count } = await getShips({ page, limit });
+    const { data, count } = await getShips({ page, limit, imagesFirst: true });
     return { ok: true, data: data as ApiShipRow[], count };
   } catch {
     return { ok: false };
@@ -171,11 +171,11 @@ export default async function ShipsPage({
                 })),
               }}
             />
-            <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
               {result.data.map((ship, i) => (
                 <li key={ship.id}>
                   <Reveal className="h-full" index={i}>
-                    <ShipCard ship={ship} />
+                    <ShipCard index={i} ship={ship} />
                   </Reveal>
                 </li>
               ))}

@@ -670,6 +670,186 @@
     mix-blend-mode: multiply;
   }
 
+  /* Ship: a harbour plaque — dark planks, a brass porthole, an engraved plate. */
+  .wood-plaque {
+    border-radius: 10px;
+    color: #f4e6c4;
+    background:
+      radial-gradient(
+        ellipse at 20% 0%,
+        rgba(255, 220, 160, 0.12),
+        transparent 50%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0) 0 46px,
+        rgba(0, 0, 0, 0.35) 46px 48px
+      ),
+      repeating-linear-gradient(
+        3deg,
+        rgba(255, 255, 255, 0.025) 0 2px,
+        rgba(0, 0, 0, 0.04) 2px 5px
+      ),
+      linear-gradient(180deg, #5a3a22, #3f2716 60%, #4a2f1b);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 220, 160, 0.12),
+      inset 0 -10px 24px rgba(0, 0, 0, 0.35),
+      0 18px 30px -14px rgba(0, 0, 0, 0.6);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .wood-plaque,
+  .group:focus-within .wood-plaque {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 220, 160, 0.12),
+      inset 0 -10px 24px rgba(0, 0, 0, 0.35),
+      0 30px 44px -18px rgba(0, 0, 0, 0.65);
+  }
+  .brass-ring {
+    background:
+      radial-gradient(circle at 30% 25%, #fff3c4, transparent 30%),
+      conic-gradient(
+        from 200deg,
+        #b88a3a,
+        #f3d27a,
+        #a07428,
+        #e9c36a,
+        #8d6420,
+        #d8b05a,
+        #b88a3a
+      );
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.5),
+      inset 0 0 0 1px rgba(60, 40, 10, 0.5);
+  }
+  .brass-rivet {
+    background: radial-gradient(
+      circle at 35% 30%,
+      #fff1c0,
+      #a77a2c 60%,
+      #6d4a14
+    );
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  }
+  .brass-plate {
+    color: #3a2508;
+    background: linear-gradient(180deg, #f2d27f, #c99a43 55%, #e2bb63);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 250, 220, 0.7),
+      inset 0 -1px 0 rgba(80, 50, 10, 0.5),
+      0 2px 4px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6);
+  }
+
+  /* Island: an Eternal Pose on a velvet display — glass orb, needle, wooden stand. */
+  .pose-velvet {
+    border-radius: 16px;
+    color: #f2ead8;
+    background:
+      radial-gradient(
+        ellipse at 50% 30%,
+        oklch(0.38 0.07 230 / 0.9),
+        transparent 65%
+      ),
+      radial-gradient(ellipse at 50% 120%, oklch(0.3 0.06 250), transparent 60%),
+      repeating-radial-gradient(
+        circle at 50% 30%,
+        rgba(255, 255, 255, 0.015) 0 2px,
+        transparent 2px 5px
+      ),
+      linear-gradient(180deg, oklch(0.24 0.05 240), oklch(0.18 0.04 250));
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 18px 30px -14px rgba(0, 0, 0, 0.6);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .pose-velvet,
+  .group:focus-within .pose-velvet {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 30px 44px -18px rgba(0, 0, 0, 0.65);
+  }
+  .glass-orb {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.35),
+      inset 0 -14px 28px rgba(0, 20, 40, 0.55),
+      inset 0 10px 24px rgba(255, 255, 255, 0.18),
+      0 10px 24px rgba(0, 0, 0, 0.45);
+  }
+  .glass-shine {
+    background:
+      radial-gradient(
+        ellipse 40% 28% at 32% 22%,
+        rgba(255, 255, 255, 0.75),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 22% 12% at 70% 82%,
+        rgba(255, 255, 255, 0.25),
+        transparent 70%
+      );
+  }
+  .pose-stand {
+    background: linear-gradient(180deg, #7a5230, #4e321b);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 220, 170, 0.25),
+      0 6px 12px rgba(0, 0, 0, 0.45);
+  }
+  .pose-needle {
+    transition: rotate 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .group:hover .pose-needle {
+    rotate: 18deg;
+  }
+
+  /* Affiliation: a flag on a pole that ripples on hover. */
+  .flag-cloth {
+    transform-origin: left center;
+    clip-path: polygon(0 0, 100% 3%, 97% 50%, 100% 97%, 0 100%);
+    box-shadow: inset -18px 0 28px rgba(0, 0, 0, 0.18);
+  }
+  .group:hover .flag-cloth {
+    animation: flag-ripple 1.6s ease-in-out infinite;
+  }
+  .flag-folds {
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.07) 0 18%,
+      rgba(0, 0, 0, 0.12) 18% 30%,
+      rgba(255, 255, 255, 0) 30% 42%
+    );
+  }
+  .flag-pole {
+    background: linear-gradient(90deg, #6b4a2a, #c49a62 45%, #5a3c20);
+  }
+  .flag-finial {
+    background: radial-gradient(
+      circle at 35% 30%,
+      #fff1c0,
+      #c8952f 55%,
+      #7a5414
+    );
+  }
+  @keyframes flag-ripple {
+    0%,
+    100% {
+      transform: perspective(500px) rotateY(0deg) skewY(0deg);
+    }
+    33% {
+      transform: perspective(500px) rotateY(-9deg) skewY(-1.2deg);
+    }
+    66% {
+      transform: perspective(500px) rotateY(4deg) skewY(0.8deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .group:hover .flag-cloth {
+      animation: none;
+    }
+    .group:hover .pose-needle {
+      rotate: 0deg;
+    }
+  }
+
   /* ---------- Motion primitives ---------- */
   .marquee-track {
     animation: marquee linear infinite;
