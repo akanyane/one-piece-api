@@ -9,6 +9,7 @@ import {
   getCharacters,
   getCrewmates,
   getDevilFruitProfile,
+  getDevilFruits,
   getIslands,
   getMostWanted,
   getRelatedFruits,
@@ -42,6 +43,26 @@ describe("getReleases (site catalog)", () => {
       ["chapter_start", { ascending: false, nullsFirst: false }],
       ["id", { ascending: true }],
     ]);
+  });
+});
+
+describe("getDevilFruits (site catalog)", () => {
+  it("artFirst puts fruits with their own art first and hides the sort key", async () => {
+    respond(() => ({
+      data: [{ id: "f1", art_rank: 0, character_devil_fruits: [] }],
+      count: 1,
+    }));
+    const { data } = await getDevilFruits({
+      page: 1,
+      limit: 12,
+      artFirst: true,
+    });
+    expect(calls(recorded[0], "order")).toEqual([
+      ["art_rank", { ascending: true }],
+      ["created_at", { ascending: false }],
+      ["id", { ascending: true }],
+    ]);
+    expect(data).toEqual([{ id: "f1", users: [] }]);
   });
 });
 

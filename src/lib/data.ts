@@ -176,10 +176,11 @@ function characterLinks(links: CharacterLink[] | null | undefined) {
 const DEVIL_FRUIT_SELECT =
   "*, character_devil_fruits(is_active, characters(id, name, image_url, status))";
 
-function toApiDevilFruit<R extends { character_devil_fruits: CharacterLink[] }>(
-  row: R,
-) {
-  const { character_devil_fruits, ...rest } = row;
+/** API shape: `users[]` (current first); `art_rank` is a site sort key only. */
+function toApiDevilFruit<
+  R extends { character_devil_fruits: CharacterLink[]; art_rank?: number },
+>(row: R) {
+  const { character_devil_fruits, art_rank: _art, ...rest } = row;
   return { ...rest, users: characterLinks(character_devil_fruits) };
 }
 
@@ -316,7 +317,13 @@ export const getCharacterById = unstable_cache(
   },
 );
 
-export type GetDevilFruitsParams = { page: number; limit: number; q?: string };
+export type GetDevilFruitsParams = {
+  page: number;
+  limit: number;
+  q?: string;
+  /** Site catalog only: fruits with their own art before generic stand-ins. */
+  artFirst?: boolean;
+};
 
 async function fetchDevilFruits(params: GetDevilFruitsParams) {
   const page = clampPage(params.page);
@@ -327,9 +334,9 @@ async function fetchDevilFruits(params: GetDevilFruitsParams) {
   const build = (head = false) => {
     let query = supabase
       .from("devil_fruits")
-      .select(DEVIL_FRUIT_SELECT, { count: "exact", head })
-      .order("created_at", { ascending: false })
-      .order("id", BY_ID);
+      .select(DEVIL_FRUIT_SELECT, { count: "exact", head });
+    if (params.artFirst) query = query.order("art_rank", { ascending: true });
+    query = query.order("created_at", { ascending: false }).order("id", BY_ID);
     // Zoan models are searchable too, e.g. "nika" finds Hito Hito no Mi, Model: Nika.
     if (params.q) query = query.or(nameFilter(params.q, ["name", "model"]));
     return query;

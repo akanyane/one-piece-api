@@ -850,6 +850,69 @@
     }
   }
 
+  /* Devil fruit: a page of the Devil Fruit Encyclopedia — aged paper with
+     foxing, a gutter shadow, the illustration printed as a framed plate. */
+  .encyclopedia-page {
+    border-radius: 2px 6px 6px 2px;
+    color: #2b1d12;
+    background:
+      radial-gradient(
+        circle at 82% 14%,
+        rgba(140, 90, 40, 0.14) 0 3px,
+        transparent 4px
+      ),
+      radial-gradient(
+        circle at 18% 78%,
+        rgba(140, 90, 40, 0.12) 0 2px,
+        transparent 3px
+      ),
+      radial-gradient(
+        circle at 64% 88%,
+        rgba(140, 90, 40, 0.1) 0 4px,
+        transparent 5px
+      ),
+      radial-gradient(
+        ellipse at 100% 50%,
+        rgba(120, 80, 40, 0.16),
+        transparent 45%
+      ),
+      linear-gradient(90deg, rgba(60, 35, 15, 0.28), rgba(60, 35, 15, 0) 7%),
+      linear-gradient(180deg, #f6ecd4, #ead9b5);
+    box-shadow:
+      inset 0 0 0 1px rgba(43, 29, 18, 0.18),
+      inset 0 0 26px rgba(120, 80, 40, 0.28),
+      4px 0 0 -1px #e8d8b3,
+      6px 1px 0 -1px #d9c59b,
+      0 16px 28px -14px rgba(0, 0, 0, 0.5);
+    transition: box-shadow 0.35s ease-out;
+  }
+  .group:hover .encyclopedia-page,
+  .group:focus-visible .encyclopedia-page {
+    box-shadow:
+      inset 0 0 0 1px rgba(43, 29, 18, 0.18),
+      inset 0 0 26px rgba(120, 80, 40, 0.28),
+      4px 0 0 -1px #e8d8b3,
+      6px 1px 0 -1px #d9c59b,
+      0 28px 42px -18px rgba(0, 0, 0, 0.55);
+  }
+  .fruit-plate {
+    box-shadow:
+      inset 0 0 0 1.5px rgba(43, 29, 18, 0.75),
+      inset 0 0 0 4px #f3e6c8,
+      inset 0 0 0 5px rgba(43, 29, 18, 0.45);
+  }
+  .fruit-print {
+    filter: sepia(0.22) contrast(1.05) saturate(0.95);
+    mix-blend-mode: multiply;
+  }
+  .ink-stamp-round {
+    border: 2px solid currentColor;
+    box-shadow:
+      inset 0 0 0 2.5px transparent,
+      inset 0 0 0 3.5px currentColor;
+    mix-blend-mode: multiply;
+  }
+
   /* ---------- Motion primitives ---------- */
   .marquee-track {
     animation: marquee linear infinite;
