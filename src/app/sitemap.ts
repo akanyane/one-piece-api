@@ -19,6 +19,10 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
     changeFrequency: "daily",
     priority: 0.7,
   },
+  { url: `${SITE_URL}/chapters`, changeFrequency: "weekly", priority: 0.7 },
+  { url: `${SITE_URL}/volumes`, changeFrequency: "monthly", priority: 0.6 },
+  { url: `${SITE_URL}/episodes`, changeFrequency: "weekly", priority: 0.7 },
+  { url: `${SITE_URL}/movies`, changeFrequency: "monthly", priority: 0.6 },
   {
     url: `${SITE_URL}/documentation`,
     changeFrequency: "monthly",

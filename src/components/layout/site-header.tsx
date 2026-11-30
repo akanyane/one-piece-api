@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-} from "framer-motion";
-import { Menu, Search, X } from "lucide-react";
+import { NavigationMenu } from "@base-ui/react/navigation-menu";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,63 +11,122 @@ import { GithubIcon } from "@/components/icons/github";
 import { SearchDialog } from "@/components/layout/search-dialog";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoMark } from "@/components/logo";
-import { CATALOG_NAV, DEV_NAV, type NavItem, REPO_URL } from "@/lib/nav";
+import { NAV_GROUPS, type NavItem, REPO_URL } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Desktop pill nav: the active pill and the hover highlight both slide between items. */
-function PillNav({ items, pathname }: { items: NavItem[]; pathname: string }) {
-  const [hovered, setHovered] = useState<string | null>(null);
-  const reduce = useReducedMotion();
-  const spring = reduce
-    ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 420, damping: 34 };
-
+/**
+ * Desktop nav: one dropdown per group (World, Story, Developers). The trigger
+ * of the group holding the current page is filled, like the old active pill.
+ */
+function GroupNav({ pathname }: { pathname: string }) {
   return (
-    <ul
-      className="flex items-center gap-0.5"
-      onPointerLeave={() => setHovered(null)}
+    <NavigationMenu.Root>
+      <NavigationMenu.List className="flex items-center gap-0.5">
+        {NAV_GROUPS.map(({ title, items }) => {
+          const current = items.some(({ href }) => isActive(pathname, href));
+          return (
+            <NavigationMenu.Item key={title}>
+              <NavigationMenu.Trigger
+                className={cn(
+                  "inline-flex h-8 items-center gap-1 rounded-full px-3.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+                  current
+                    ? "bg-primary text-primary-foreground shadow-[0_4px_14px_-4px_color-mix(in_oklch,var(--primary)_70%,transparent)]"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground",
+                )}
+              >
+                {title}
+                <NavigationMenu.Icon className="transition-transform duration-200 data-popup-open:rotate-180">
+                  <ChevronDown aria-hidden className="size-3.5" />
+                </NavigationMenu.Icon>
+              </NavigationMenu.Trigger>
+              <NavigationMenu.Content
+                className={cn(
+                  "w-[min(34rem,calc(100vw-2rem))] p-2 transition-[opacity,translate] duration-(--duration) ease-(--easing)",
+                  "data-starting-style:opacity-0 data-ending-style:opacity-0",
+                  "data-starting-style:data-[activation-direction=left]:-translate-x-1/4 data-starting-style:data-[activation-direction=right]:translate-x-1/4",
+                  "data-ending-style:data-[activation-direction=left]:translate-x-1/4 data-ending-style:data-[activation-direction=right]:-translate-x-1/4",
+                  items.length < 3 && "w-[min(19rem,calc(100vw-2rem))]",
+                )}
+              >
+                <p className="px-3 pt-2 pb-1.5 text-[0.65rem] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+                  {title}
+                </p>
+                <ul
+                  className={cn(
+                    "grid gap-0.5",
+                    items.length >= 3 && "sm:grid-cols-2",
+                  )}
+                >
+                  {items.map((item) => (
+                    <li key={item.href}>
+                      <GroupLink
+                        active={isActive(pathname, item.href)}
+                        item={item}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </NavigationMenu.Content>
+            </NavigationMenu.Item>
+          );
+        })}
+      </NavigationMenu.List>
+
+      <NavigationMenu.Portal>
+        {/* Portaled to <body>, outside the page's .surface-story wrapper:
+            re-apply its tokens so the popup matches the site palette. */}
+        <NavigationMenu.Positioner
+          className="surface-story z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-(--duration) ease-(--easing) data-instant:transition-none"
+          collisionPadding={16}
+          sideOffset={10}
+          style={{
+            ["--duration" as string]: "0.3s",
+            ["--easing" as string]: "cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          <NavigationMenu.Popup className="relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-xl shadow-foreground/10 backdrop-blur-xl transition-[opacity,scale,width,height] duration-(--duration) ease-(--easing) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+            <NavigationMenu.Viewport className="relative h-full w-full overflow-hidden" />
+          </NavigationMenu.Popup>
+        </NavigationMenu.Positioner>
+      </NavigationMenu.Portal>
+    </NavigationMenu.Root>
+  );
+}
+
+function GroupLink({ item, active }: { item: NavItem; active: boolean }) {
+  const { href, label, icon: Icon, blurb } = item;
+  return (
+    <NavigationMenu.Link
+      active={active}
+      className={cn(
+        "group flex items-start gap-3 rounded-xl p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "bg-primary/10" : "hover:bg-accent",
+      )}
+      render={<Link href={href} />}
     >
-      {items.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <li key={href}>
-            <Link
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors duration-200",
-                active
-                  ? "text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              href={href}
-              onFocus={() => setHovered(href)}
-              onPointerEnter={() => setHovered(href)}
-            >
-              {hovered === href && !active ? (
-                <motion.span
-                  className="absolute inset-0 -z-10 rounded-full bg-accent"
-                  layoutId="nav-hover"
-                  transition={spring}
-                />
-              ) : null}
-              {active ? (
-                <motion.span
-                  className="absolute inset-0 -z-10 rounded-full bg-primary shadow-[0_4px_14px_-4px_color-mix(in_oklch,var(--primary)_70%,transparent)]"
-                  layoutId="nav-active"
-                  transition={spring}
-                />
-              ) : null}
-              <Icon aria-hidden className="size-3.5" />
-              {label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-transform duration-300 group-hover:-rotate-6",
+          active
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-primary/20 bg-primary/10 text-primary",
+        )}
+      >
+        <Icon aria-hidden className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-foreground">
+          {label}
+        </span>
+        <span className="block text-xs/relaxed text-muted-foreground">
+          {blurb}
+        </span>
+      </span>
+    </NavigationMenu.Link>
   );
 }
 
@@ -104,7 +158,7 @@ function MobileMenu({
           animate={{ opacity: 1 }}
           aria-label="Site menu"
           aria-modal="true"
-          className="fixed inset-0 top-[60px] z-50 overflow-y-auto bg-background/95 backdrop-blur-xl xl:hidden"
+          className="fixed inset-0 top-[60px] z-50 overflow-y-auto bg-background/95 backdrop-blur-xl md:hidden"
           exit={{ opacity: 0 }}
           id="mobile-menu"
           initial={{ opacity: 0 }}
@@ -112,10 +166,7 @@ function MobileMenu({
           transition={{ duration: 0.2 }}
         >
           <nav className="mx-auto flex max-w-lg flex-col px-4 py-6">
-            {[
-              { title: "Catalog", items: CATALOG_NAV },
-              { title: "Developers", items: DEV_NAV },
-            ].map((group, g) => (
+            {NAV_GROUPS.map((group, g) => (
               <div className="mb-6" key={group.title}>
                 <p className="mb-2 px-3 text-[0.7rem] font-medium tracking-[0.2em] text-muted-foreground uppercase">
                   {group.title}
@@ -129,7 +180,13 @@ function MobileMenu({
                         initial={{ opacity: 0, x: -16 }}
                         key={href}
                         transition={{
-                          delay: (g * CATALOG_NAV.length + i) * 0.035,
+                          delay:
+                            (NAV_GROUPS.slice(0, g).reduce(
+                              (n, prev) => n + prev.items.length,
+                              0,
+                            ) +
+                              i) *
+                            0.035,
                           ease: [0.22, 1, 0.36, 1],
                           duration: 0.4,
                         }}
@@ -258,14 +315,12 @@ export function SiteHeader() {
 
           <nav
             aria-label="Site sections"
-            className="mx-auto hidden items-center rounded-full border border-border/80 bg-card/85 p-1 shadow-sm backdrop-blur-md xl:flex"
+            className="mx-auto hidden items-center rounded-full border border-border/80 bg-card/85 p-1 shadow-sm backdrop-blur-md md:flex"
           >
-            <PillNav items={CATALOG_NAV} pathname={pathname} />
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <PillNav items={DEV_NAV} pathname={pathname} />
+            <GroupNav pathname={pathname} />
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
             <button
               aria-label="Search characters"
               className="inline-flex h-9 items-center gap-2 rounded-full border border-border/80 bg-card/85 px-2.5 text-sm text-muted-foreground shadow-sm backdrop-blur-md transition-colors hover:text-foreground sm:pr-1.5 sm:pl-3"
@@ -292,7 +347,7 @@ export function SiteHeader() {
               aria-controls="mobile-menu"
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-border/80 bg-card/85 shadow-sm xl:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-border/80 bg-card/85 shadow-sm md:hidden"
               onClick={() => setMenuOpen((o) => !o)}
               type="button"
             >

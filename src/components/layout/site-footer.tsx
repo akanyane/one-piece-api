@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CopyButton } from "@/components/fx/copy-button";
 import { GithubIcon } from "@/components/icons/github";
 import { LogoMark } from "@/components/logo";
-import { CATALOG_NAV, DEV_NAV, REPO_URL } from "@/lib/nav";
+import { DEV_NAV, REPO_URL, STORY_NAV, WORLD_NAV } from "@/lib/nav";
 import { SITE_URL } from "@/lib/site";
 import pkg from "../../../package.json";
 
@@ -60,7 +60,7 @@ export function SiteFooter() {
         </div>
 
         {/* Columns */}
-        <div className="grid gap-10 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
           <div className="max-w-xs">
             <Link className="inline-flex items-center gap-2.5" href="/">
               <LogoMark />
@@ -88,8 +88,12 @@ export function SiteFooter() {
           </div>
 
           <FooterColumn
-            links={CATALOG_NAV.map(({ href, label }) => ({ href, label }))}
-            title="Catalog"
+            links={WORLD_NAV.map(({ href, label }) => ({ href, label }))}
+            title="World"
+          />
+          <FooterColumn
+            links={STORY_NAV.map(({ href, label }) => ({ href, label }))}
+            title="Story"
           />
           <FooterColumn
             links={[
