@@ -158,6 +158,15 @@ function pageBucket(raw: string): string {
   return "21+";
 }
 
+function offsetBucket(raw: string): string {
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) return "invalid";
+  if (n === 0) return "0";
+  if (n < 100) return "1-99";
+  if (n < 1000) return "100-999";
+  return "1000+";
+}
+
 function limitBucket(raw: string): string {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1) return "invalid";
@@ -198,7 +207,8 @@ export function trackedParams(
   }
   const listParams = LIST_PARAMS[path];
   if (!listParams) return [];
-  const known = [...listParams, ...SEARCH_ALIASES];
+  // Every list pages with page or offset, so offset is always a known param.
+  const known = [...listParams, "offset", ...SEARCH_ALIASES];
   const out: ParamUse[] = [];
   for (const param of known) {
     const raw = params.get(param)?.trim();
@@ -206,12 +216,14 @@ export function trackedParams(
     const value =
       param === "page"
         ? pageBucket(raw)
-        : param === "limit"
-          ? limitBucket(raw)
-          : param === "q" || SEARCH_ALIASES.includes(param)
-            ? raw.toLowerCase().replace(/\s+/g, " ").slice(0, 40)
-            : // Ids are kept whole (36 chars) so they can be joined to names.
-              raw.toLowerCase().slice(0, ID_PARAMS.has(param) ? 40 : 24);
+        : param === "offset"
+          ? offsetBucket(raw)
+          : param === "limit"
+            ? limitBucket(raw)
+            : param === "q" || SEARCH_ALIASES.includes(param)
+              ? raw.toLowerCase().replace(/\s+/g, " ").slice(0, 40)
+              : // Ids are kept whole (36 chars) so they can be joined to names.
+                raw.toLowerCase().slice(0, ID_PARAMS.has(param) ? 40 : 24);
     out.push({ param, value });
   }
   const unknown = new Set<string>();

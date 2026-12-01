@@ -728,14 +728,39 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
     });
 
     it("serves the OpenAPI spec with every documented path answering", async () => {
-      for (const path of Object.keys(spec.paths)) {
-        const concrete = path.replace(
-          "{id}",
-          "00000000-0000-0000-0000-000000000000",
-        );
+      type Param = { name: string; in: string; schema?: { enum?: string[] } };
+      const ops = spec.paths as Record<
+        string,
+        { get: { parameters?: Param[] } }
+      >;
+      for (const [path, op] of Object.entries(ops)) {
+        // Fill each path param from the spec: its first enum value (e.g. a
+        // haki slug), else the nil UUID, which answers 404.
+        const concrete = path.replace(/\{(\w+)\}/g, (_m, name: string) => {
+          const param = (op.get.parameters ?? []).find(
+            (p) => p.in === "path" && p.name === name,
+          );
+          return (
+            param?.schema?.enum?.[0] ?? "00000000-0000-0000-0000-000000000000"
+          );
+        });
+        expect(concrete, path).not.toMatch(/[{}]/);
         const { res } = await get(concrete);
         expect([200, 404], path).toContain(res.status);
       }
+    });
+
+    it("offset pages like page, and the Link header keeps offset", async () => {
+      const byPage = await get("/api/chapters?page=3&limit=10");
+      const byOffset = await get("/api/chapters?offset=20&limit=10");
+      expect(byOffset.body).toEqual(byPage.body);
+      const link = byOffset.res.headers.get("link") ?? "";
+      expect(link).toContain("offset=30");
+      expect(link).not.toContain("page=");
+      // An offset that isn't a multiple of limit starts mid-page.
+      const shifted = (await get("/api/chapters?offset=25&limit=10"))
+        .body as Item[];
+      expect(shifted[0].number).toBe(26);
     });
   });
 });

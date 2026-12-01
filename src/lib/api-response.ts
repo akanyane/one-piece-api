@@ -15,29 +15,65 @@ export function apiJson<T>(data: T, init?: ResponseInit): NextResponse {
  * JSON response for a list endpoint: the page of rows as a plain array (the
  * body shape never changes), plus `X-Total-Count` (rows across all pages) and
  * an RFC 8288 `Link` header with `first`, `prev`, `next` and `last` URLs that
- * keep the request's other query params.
+ * keep the request's other query params. A request that paged with `offset`
+ * gets offset links back (and no `page`), so it can keep paging the same way.
  */
 export function apiPage<T>(
   request: Request,
   data: T[],
-  { page, limit, total }: { page: number; limit: number; total: number },
+  {
+    page,
+    limit,
+    total,
+    offset,
+  }: { page: number; limit: number; total: number; offset?: number },
 ): NextResponse {
-  const lastPage = Math.max(1, Math.ceil(total / limit));
-  const url = (n: number) => {
+  const links =
+    offset === undefined
+      ? pageLinks(page, limit, total)
+      : offsetLinks(offset, limit, total);
+  const url = ([param, n]: [string, number]) => {
     const u = new URL(request.url);
-    u.searchParams.set("page", String(n));
+    u.searchParams.delete(param === "page" ? "offset" : "page");
+    u.searchParams.set(param, String(n));
     u.searchParams.set("limit", String(limit));
     return u.toString();
   };
-  const links: [string, number][] = [["first", 1]];
-  if (page > 1) links.push(["prev", Math.min(page - 1, lastPage)]);
-  if (page < lastPage) links.push(["next", page + 1]);
-  links.push(["last", lastPage]);
 
   return apiJson(data, {
     headers: {
       "X-Total-Count": String(total),
-      Link: links.map(([rel, n]) => `<${url(n)}>; rel="${rel}"`).join(", "),
+      Link: links
+        .map(([rel, target]) => `<${url(target)}>; rel="${rel}"`)
+        .join(", "),
     },
   });
+}
+
+type LinkTarget = [rel: string, target: [param: string, n: number]];
+
+function pageLinks(page: number, limit: number, total: number): LinkTarget[] {
+  const lastPage = Math.max(1, Math.ceil(total / limit));
+  const at = (n: number): [string, number] => ["page", n];
+  const links: LinkTarget[] = [["first", at(1)]];
+  if (page > 1) links.push(["prev", at(Math.min(page - 1, lastPage))]);
+  if (page < lastPage) links.push(["next", at(page + 1)]);
+  links.push(["last", at(lastPage)]);
+  return links;
+}
+
+function offsetLinks(
+  offset: number,
+  limit: number,
+  total: number,
+): LinkTarget[] {
+  // The last full window: where `page=last` would start.
+  const last = Math.max(0, (Math.ceil(total / limit) - 1) * limit);
+  const at = (n: number): [string, number] => ["offset", n];
+  const links: LinkTarget[] = [["first", at(0)]];
+  if (offset > 0)
+    links.push(["prev", at(Math.max(0, Math.min(offset - limit, last)))]);
+  if (offset + limit < total) links.push(["next", at(offset + limit)]);
+  links.push(["last", at(last)]);
+  return links;
 }

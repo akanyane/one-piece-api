@@ -12,7 +12,7 @@ import { getCharacters } from "@/lib/data";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const { page, limit } = parsePagination(url.searchParams);
+  const { page, limit, offset } = parsePagination(url.searchParams);
 
   const q = parseSearch(url.searchParams);
   const ageBand = parseAgeBand(url.searchParams.get("ageBand") ?? undefined);
@@ -25,11 +25,12 @@ export async function GET(request: Request) {
     const { data, count } = await getCharacters({
       page,
       limit,
+      offset,
       q,
       ageBand,
       ...parsed.filters,
     });
-    return apiPage(request, data, { page, limit, total: count });
+    return apiPage(request, data, { page, limit, offset, total: count });
   } catch (error) {
     return errorResponse(error as PostgrestError);
   }

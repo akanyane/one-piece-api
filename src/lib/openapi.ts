@@ -1,4 +1,4 @@
-import { MAX_LIMIT, MAX_PAGE } from "@/lib/api-params";
+import { MAX_LIMIT, MAX_OFFSET, MAX_PAGE } from "@/lib/api-params";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -15,6 +15,7 @@ const nullable = (type: string, extra: object = {}) => ({
 const pageParams = [
   { $ref: "#/components/parameters/page" },
   { $ref: "#/components/parameters/limit" },
+  { $ref: "#/components/parameters/offset" },
 ];
 
 function listOperation(opts: {
@@ -661,7 +662,7 @@ export const openApiSpec = {
       },
       Link: {
         description:
-          'RFC 8288 pagination links: `first` and `last` always, `prev` and `next` when they exist. Other query params are kept, e.g. `<https://www.onepieceapi.com/api/ships?page=2&limit=20>; rel="next"`.',
+          'RFC 8288 pagination links: `first` and `last` always, `prev` and `next` when they exist. Other query params are kept, e.g. `<https://www.onepieceapi.com/api/ships?page=2&limit=20>; rel="next"`. Requests that used `offset` get offset links (`?offset=40&limit=20`).',
         schema: { type: "string" },
       },
     },
@@ -678,6 +679,18 @@ export const openApiSpec = {
         in: "query",
         description: "1-based page number.",
         schema: { type: "integer", minimum: 1, maximum: MAX_PAGE, default: 1 },
+      },
+      offset: {
+        name: "offset",
+        in: "query",
+        description:
+          "Rows to skip, as an alternative to `page`; wins when both are given. The `Link` header then pages with `offset` too.",
+        schema: {
+          type: "integer",
+          minimum: 0,
+          maximum: MAX_OFFSET,
+          default: 0,
+        },
       },
       limit: {
         name: "limit",

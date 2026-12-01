@@ -1,6 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import { clampLimit, clampPage } from "@/lib/api-params";
+import { clampLimit, clampOffset, clampPage } from "@/lib/api-params";
 import type { BountySort } from "@/lib/bounties-catalog-url";
 import type { AgeBand, CharacterFilters } from "@/lib/characters-catalog-url";
 import { ageRangeForBand } from "@/lib/characters-catalog-url";
@@ -62,6 +62,19 @@ function isPastLastPage(error: { code?: string }): boolean {
  * without a unique tie-breaker Postgres may return overlapping pages.
  */
 const BY_ID = { ascending: true } as const;
+
+/** Paging params every list takes: a page, or an explicit row offset that wins. */
+export type Paging = { page: number; limit: number; offset?: number };
+
+/** First and last row (inclusive) of the requested window, clamped to safe ranges. */
+function pageBounds(params: Paging) {
+  const limit = clampLimit(params.limit);
+  const from =
+    params.offset !== undefined
+      ? clampOffset(params.offset)
+      : (clampPage(params.page) - 1) * limit;
+  return { from, to: from + limit - 1, limit };
+}
 
 /** A junction-table embed, e.g. `{ is_active, devil_fruits: {...} }`, normalized. */
 type Link<T> = { is_active: boolean | null; target: T | null };
@@ -236,14 +249,13 @@ async function pageWithTotal<T>(
   return { data: [], count: head.count ?? 0 };
 }
 
-export type GetCharactersParams = CharacterFilters & {
-  page: number;
-  limit: number;
-  q?: string;
-  ageBand?: AgeBand;
-  /** Site catalog only: characters with a portrait first (the public API keeps newest-first). */
-  portraitsFirst?: boolean;
-};
+export type GetCharactersParams = CharacterFilters &
+  Paging & {
+    q?: string;
+    ageBand?: AgeBand;
+    /** Site catalog only: characters with a portrait first (the public API keeps newest-first). */
+    portraitsFirst?: boolean;
+  };
 
 /**
  * CHARACTER_SELECT plus aliased copies of the junction tables, used only to
@@ -295,8 +307,7 @@ async function debutWindow(arc: NonNullable<CharacterFilters["debutArc"]>) {
 }
 
 async function fetchCharacters(params: GetCharactersParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
   const debut = params.debutArc
     ? await debutWindow(params.debutArc)
     : undefined;
@@ -346,9 +357,8 @@ async function fetchCharacters(params: GetCharactersParams) {
     return query;
   };
 
-  const { data, count } = await pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
+  const { data, count } = await pageWithTotal(build().range(from, to), () =>
+    build(true),
   );
   return { data: data.map(toApiCharacter), count };
 }
@@ -404,14 +414,14 @@ export const getCharacterById = unstable_cache(
 export type GetDevilFruitsParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   /** Site catalog only: fruits with their own art before generic stand-ins. */
   artFirst?: boolean;
 };
 
 async function fetchDevilFruits(params: GetDevilFruitsParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -426,9 +436,8 @@ async function fetchDevilFruits(params: GetDevilFruitsParams) {
     return query;
   };
 
-  const { data, count } = await pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
+  const { data, count } = await pageWithTotal(build().range(from, to), () =>
+    build(true),
   );
   return { data: data.map(toApiDevilFruit), count };
 }
@@ -460,6 +469,7 @@ export const getDevilFruitById = unstable_cache(
 export type GetBountiesParams = {
   page: number;
   limit: number;
+  offset?: number;
   isActive?: boolean;
   sort: BountySort;
   /** Matches the bounty holder's name. */
@@ -467,8 +477,7 @@ export type GetBountiesParams = {
 };
 
 async function fetchBounties(params: GetBountiesParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -514,10 +523,7 @@ async function fetchBounties(params: GetBountiesParams) {
     return query.order("id", BY_ID);
   };
 
-  return pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
-  );
+  return pageWithTotal(build().range(from, to), () => build(true));
 }
 
 /** Cached bounty list. */
@@ -545,14 +551,14 @@ export const getBountyById = unstable_cache(fetchBountyById, ["bounty-by-id"], {
 export type GetShipsParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   /** Site catalog only: rows with art first (the public API keeps newest-first). */
   imagesFirst?: boolean;
 };
 
 async function fetchShips(params: GetShipsParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -566,10 +572,7 @@ async function fetchShips(params: GetShipsParams) {
     return query;
   };
 
-  return pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
-  );
+  return pageWithTotal(build().range(from, to), () => build(true));
 }
 
 /** Cached ship list. */
@@ -597,14 +600,14 @@ export const getShipById = unstable_cache(fetchShipById, ["ship-by-id"], {
 export type GetIslandsParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   /** Site catalog only: rows with art first (the public API keeps newest-first). */
   imagesFirst?: boolean;
 };
 
 async function fetchIslands(params: GetIslandsParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -618,10 +621,7 @@ async function fetchIslands(params: GetIslandsParams) {
     return query;
   };
 
-  return pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
-  );
+  return pageWithTotal(build().range(from, to), () => build(true));
 }
 
 /** Cached island list. */
@@ -676,6 +676,7 @@ export type ArcRef = { id: string } | { number: number };
 export type GetReleasesParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   /** Chapters and episodes: only those in this arc. */
   arc?: ArcRef;
@@ -706,8 +707,7 @@ function withoutArcFilter(row: ReleaseRow): ReleaseRow {
 }
 
 async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
   const ascending = !params.newestFirst;
 
   const build = (head = false) => {
@@ -737,9 +737,8 @@ async function fetchReleases(table: ReleaseTable, params: GetReleasesParams) {
     return query;
   };
 
-  const result = await pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
+  const result = await pageWithTotal(build().range(from, to), () =>
+    build(true),
   );
   return {
     ...result,
@@ -820,6 +819,7 @@ export type WeaponGrade = (typeof WEAPON_GRADES)[number];
 export type GetWeaponsParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   category?: WeaponCategory;
   grade?: WeaponGrade;
@@ -838,8 +838,7 @@ function toApiWeapon<
 }
 
 async function fetchWeapons(params: GetWeaponsParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
 
   // Graded blades first (Supreme Grade → Grade), then the rest, by name.
   const build = (head = false) => {
@@ -854,9 +853,8 @@ async function fetchWeapons(params: GetWeaponsParams) {
     return query;
   };
 
-  const { data, count } = await pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
+  const { data, count } = await pageWithTotal(build().range(from, to), () =>
+    build(true),
   );
   return { data: data.map(toApiWeapon), count };
 }
@@ -883,7 +881,7 @@ export const getWeaponById = unstable_cache(fetchWeaponById, ["weapon-by-id"], {
   tags: ["weapons", "characters"],
 });
 
-export type GetHakiParams = { page: number; limit: number; q?: string };
+export type GetHakiParams = Paging & { q?: string };
 
 /** API shape: the junction count becomes `userCount`. */
 function withUserCount<
@@ -894,8 +892,7 @@ function withUserCount<
 }
 
 async function fetchHaki(params: GetHakiParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, to } = pageBounds(params);
   const build = (head = false) => {
     let query = supabase
       .from("haki")
@@ -904,9 +901,8 @@ async function fetchHaki(params: GetHakiParams) {
     if (params.q) query = query.or(nameFilter(params.q));
     return query;
   };
-  const { data, count } = await pageWithTotal(
-    build().range((page - 1) * limit, page * limit - 1),
-    () => build(true),
+  const { data, count } = await pageWithTotal(build().range(from, to), () =>
+    build(true),
   );
   return { data: data.map(withUserCount), count };
 }
@@ -946,6 +942,7 @@ export const getHakiBySlug = unstable_cache(fetchHakiBySlug, ["haki-by-slug"], {
 export type GetRacesParams = {
   page: number;
   limit: number;
+  offset?: number;
   q?: string;
   kind?: "natural" | "artificial";
 };
@@ -961,8 +958,7 @@ function withRaceMemberCount<
 }
 
 async function fetchRaces(params: GetRacesParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, limit } = pageBounds(params);
   // A small, fixed table: load every row with its member count and sort the
   // most populous first in memory (PostgREST can't order by an embed count).
   let query = supabase.from("races").select(RACE_WITH_COUNT);
@@ -979,8 +975,7 @@ async function fetchRaces(params: GetRacesParams) {
       ) ||
       a.id.localeCompare(b.id),
   );
-  const start = (page - 1) * limit;
-  return { data: rows.slice(start, start + limit), count: rows.length };
+  return { data: rows.slice(from, from + limit), count: rows.length };
 }
 
 /** Cached race list, most populous first. */
@@ -1039,7 +1034,7 @@ export const getRaceGuide = unstable_cache(fetchRaceGuide, ["race-guide"], {
   tags: ["races", "characters"],
 });
 
-export type GetAffiliationsParams = { page: number; limit: number; q?: string };
+export type GetAffiliationsParams = Paging & { q?: string };
 
 const AFFILIATION_WITH_COUNT = "*, character_affiliations(count)";
 
@@ -1052,8 +1047,7 @@ function withMemberCount<
 }
 
 async function fetchAffiliations(params: GetAffiliationsParams) {
-  const page = clampPage(params.page);
-  const limit = clampLimit(params.limit);
+  const { from, limit } = pageBounds(params);
 
   // affiliations carries no image/recency signal of its own; pull every row
   // (small, fixed-size table) with a member count and sort the biggest
@@ -1074,8 +1068,7 @@ async function fetchAffiliations(params: GetAffiliationsParams) {
   );
 
   const count = withCounts.length;
-  const start = (page - 1) * limit;
-  return { data: withCounts.slice(start, start + limit), count };
+  return { data: withCounts.slice(from, from + limit), count };
 }
 
 function displayCharacterNameForSort(name: unknown): string {
