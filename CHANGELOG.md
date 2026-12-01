@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.31.0...one-piece-api-v0.31.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **seo:** keep crawlers off query-string URLs ([a59e98d](https://github.com/akanyane/one-piece-api/commit/a59e98df60a110bd88e0a296d1d9ceb4adaeb41c))
+* **seo:** keep crawlers off query-string URLs ([71d7f5d](https://github.com/akanyane/one-piece-api/commit/71d7f5d9afe72196939fd9201182b527a8cdcf6c))
+
 ## [0.31.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.30.0...one-piece-api-v0.31.0) (2026-12-01)
 
 
