@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.30.0...one-piece-api-v0.31.0) (2026-12-01)
+
+
+### Features
+
+* **api:** accept offset as an alternative to page ([ef8cc7b](https://github.com/akanyane/one-piece-api/commit/ef8cc7b4fb6f2746db88aa79e13cbc66dec0e0ac))
+* **api:** accept offset as an alternative to page ([2211f58](https://github.com/akanyane/one-piece-api/commit/2211f58698bf0e0611cfc35fd5ef02cb33236e28))
+
 ## [0.30.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.29.0...one-piece-api-v0.30.0) (2026-11-30)
 
 
