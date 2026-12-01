@@ -1,9 +1,9 @@
 name: e2e
 
 # Contract tests against a live deployment (real database and CDN).
+# Manual only: each run sends ~1,000 requests to production, which counts
+# against the Vercel Hobby CDN quota, so it no longer runs on every deploy.
 on:
-  # After every successful production deployment from Vercel.
-  deployment_status:
   workflow_dispatch:
     inputs:
       base_url:
@@ -16,15 +16,9 @@ permissions:
 
 jobs:
   e2e:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.deployment.sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
