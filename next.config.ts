@@ -24,6 +24,11 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
+  experimental: {
+    // Dev-only request timelines (DevTools panel + `next experimental-request-insights`),
+    // used by the next-performance agent skill. No effect on production builds.
+    requestInsights: true,
+  },
   images: {
     // Images are already webp on Supabase's CDN. Vercel's optimizer quota ran
     // out (402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED), which broke every
