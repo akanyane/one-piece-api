@@ -1,22 +1,29 @@
 {
-  "version": 1,
   "skills": {
+    "next-performance": {
+      "commit": "0a9c9bdf4611f3af6aa6e392a5c5235decf099e9",
+      "computedHash": "2fb210201ecac38fa78da58ddeab7df296212f9522426ab4f69a010521c33123",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
     "shadcn": {
+      "computedHash": "d9896e875cbe333ff4eb9e38f930a00898bc01033b423ba565cbca732454eeb7",
       "source": "shadcn/ui",
-      "sourceType": "github",
-      "computedHash": "507f011a70e8b3ae242bdc0bb5b39fd91a1d4049a0f3c281991ccf84973d591c"
+      "sourceType": "github"
     },
     "supabase": {
-      "source": "supabase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "fca3fa42440e97f52c1b3a9b5a443580e8ff259a9c631bc6062d8066ee2a2745",
       "skillPath": "skills/supabase/SKILL.md",
-      "computedHash": "17a437f3de2371ec43ad8a17d3e858337695efb46ed4af5dd6426f330bb6d032"
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
     },
     "supabase-postgres-best-practices": {
-      "source": "supabase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "80f1413946736f803d65f48568979c41b34465febc54d57a9df34a0a53f5253d",
       "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
-      "computedHash": "ec56a54fba0e97bee52c7f244ba603bb284bf8d1b739c66a5cc84ec3df709d9d"
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
