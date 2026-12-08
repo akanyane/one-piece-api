@@ -340,6 +340,7 @@ export type Database = {
           age: number | null
           birthday: Json | null
           blood_type: string
+          canon: boolean
           created_at: string
           extra_data: Json | null
           height: number | null
@@ -352,6 +353,7 @@ export type Database = {
           age?: number | null
           birthday?: Json | null
           blood_type?: string
+          canon?: boolean
           created_at?: string
           extra_data?: Json | null
           height?: number | null
@@ -364,6 +366,7 @@ export type Database = {
           age?: number | null
           birthday?: Json | null
           blood_type?: string
+          canon?: boolean
           created_at?: string
           extra_data?: Json | null
           height?: number | null

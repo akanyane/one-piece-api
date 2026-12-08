@@ -130,6 +130,7 @@ describe("GET /api/characters: every combination of status × affiliation × dev
     if (devilFruit || hasFruit !== undefined) {
       eq.push(["fruit_filter.is_active", true]);
     }
+    eq.push(["canon", true]);
     expect(calls(query, "eq")).toEqual(eq);
     expect(calls(query, "is")).toEqual(
       hasFruit === false ? [["fruit_filter", null]] : [],
@@ -184,6 +185,7 @@ describe("GET /api/characters: filters on the past-the-end count query", () => {
       ["aff_filter.affiliation_id", AFF],
       ["aff_filter.is_active", true],
       ["fruit_filter.is_active", true],
+      ["canon", true],
     ]);
     expect(calls(head, "is")).toEqual([["fruit_filter", null]]);
   });

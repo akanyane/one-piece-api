@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   type AgeBand,
   buildCharactersListHref,
+  type CanonFilter,
   type HakiKind,
 } from "@/lib/characters-catalog-url";
 
@@ -20,6 +21,7 @@ export function CharactersPagination({
   haki,
   debutArc,
   race,
+  canon,
 }: {
   page: number;
   limit: number;
@@ -30,6 +32,7 @@ export function CharactersPagination({
   haki?: HakiKind;
   debutArc?: string;
   race?: string;
+  canon?: CanonFilter;
 }) {
   const totalPages =
     count !== null ? Math.max(1, Math.ceil(count / limit)) : null;
@@ -46,6 +49,7 @@ export function CharactersPagination({
       haki,
       debutArc,
       race,
+      canon,
     });
 
   return (

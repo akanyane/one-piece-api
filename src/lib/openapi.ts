@@ -277,7 +277,7 @@ export const openApiSpec = {
       operationId: "listCharacters",
       summary: "List characters",
       description:
-        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki`, `race` or the arc they debuted in (`debutArc`). Filters combine with AND. An invalid value answers 400.",
+        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki`, `race` or the arc they debuted in (`debutArc`). Canon characters only unless `canon=false` or `canon=all`. Filters combine with AND. An invalid value answers 400.",
       tag: "Characters",
       schema: "Character",
       validates: true,
@@ -348,6 +348,17 @@ export const openApiSpec = {
             "Only characters of this race, by slug (from `/api/races`). An unknown slug returns an empty list.",
           schema: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
           example: "fish-men",
+        },
+        {
+          name: "canon",
+          in: "query",
+          description:
+            "`true` (default): canon characters only. `false`: only non-canon ones (movies, anime-only filler, games, novels, stage shows). `all`: both.",
+          schema: {
+            type: "string",
+            enum: ["true", "false", "all"],
+            default: "true",
+          },
         },
       ],
     }),
@@ -773,6 +784,11 @@ export const openApiSpec = {
           },
           birthday: { oneOf: [ref("Birthday"), { type: "null" }] },
           image_url: nullable("string", { format: "uri" }),
+          canon: {
+            type: "boolean",
+            description:
+              "`false` for characters from movies, anime-only filler, games, novels or stage shows; `extra_data.first_appearance` names the source.",
+          },
           extra_data: {
             type: ["object", "null"],
             properties: {
@@ -814,7 +830,7 @@ export const openApiSpec = {
           first_chapter: nullable("integer", {
             minimum: 0,
             description:
-              "Manga debut (from `extra_data.first_appearance`); `null` for anime-, SBS- or novel-only debuts.",
+              "Manga debut (from `extra_data.first_appearance`); `null` for anime-, SBS- or novel-only debuts and for non-canon characters.",
           }),
           first_episode: nullable("integer", {
             minimum: 0,

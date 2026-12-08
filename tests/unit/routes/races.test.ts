@@ -155,6 +155,7 @@ describe("GET /api/characters?race=", () => {
     ]);
     expect(calls(recorded[0], "eq")).toEqual([
       ["race_filter.race", "fish-men"],
+      ["canon", true],
     ]);
     await expectListResponse(res, {
       requestUrl: url,

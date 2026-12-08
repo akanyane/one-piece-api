@@ -42,6 +42,22 @@ export function parseDebutArc(
   return undefined;
 }
 
+/**
+ * Which characters a list shows: canon only (the default), non-canon only
+ * (movies, anime-only filler, games, novels, stage shows) or both.
+ */
+export type CanonFilter = boolean | "all";
+
+/** `canon` from a site URL: `false` or `all`; anything else means canon only. */
+export function parseCanon(
+  raw: string | string[] | undefined,
+): CanonFilter | undefined {
+  const v = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  if (v === "false") return false;
+  if (v === "all") return "all";
+  return undefined;
+}
+
 /** Race slug from a site URL; anything malformed means no filter. */
 export function parseRaceSlug(
   raw: string | string[] | undefined,
@@ -87,6 +103,8 @@ export function buildCharactersListHref(opts: {
   debutArc?: string;
   /** Race slug. */
   race?: string;
+  /** Omitted or `true`: canon only, so it stays out of the URL. */
+  canon?: CanonFilter;
 }): string {
   const params = new URLSearchParams({
     page: String(opts.page),
@@ -97,6 +115,9 @@ export function buildCharactersListHref(opts: {
   if (opts.haki) params.set("haki", opts.haki);
   if (opts.debutArc) params.set("debutArc", opts.debutArc);
   if (opts.race) params.set("race", opts.race);
+  if (opts.canon === false || opts.canon === "all") {
+    params.set("canon", String(opts.canon));
+  }
   return `/characters?${params.toString()}`;
 }
 
@@ -137,10 +158,12 @@ export type CharacterFilters = {
   debutArc?: { id: string } | { number: number };
   /** Characters of this race, by slug ("fish-men", "mink-tribe"). */
   race?: string;
+  /** Absent means canon only; `false` non-canon only; `"all"` both. */
+  canon?: CanonFilter;
 };
 
 /**
- * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki`, `debutArc` and `race` from a public API
+ * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki`, `debutArc`, `race` and `canon` from a public API
  * request. Blank values count as absent; anything else that isn't valid is an
  * error (a 400), so a typo never silently returns every character.
  */
@@ -200,6 +223,14 @@ export function parseCharacterFilters(
       return { error: "Invalid race: expected a race slug like fish-men" };
     }
     filters.race = race;
+  }
+
+  const canon = get("canon")?.toLowerCase();
+  if (canon) {
+    if (canon !== "true" && canon !== "false" && canon !== "all") {
+      return { error: "Invalid canon: use true, false or all" };
+    }
+    filters.canon = canon === "all" ? "all" : canon === "true";
   }
 
   if (filters.devilFruit && filters.hasDevilFruit === false) {

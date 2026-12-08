@@ -127,6 +127,7 @@ const LIST_PARAMS: Record<string, readonly string[]> = {
     "haki",
     "debutArc",
     "race",
+    "canon",
   ],
   "/api/devil-fruits": ["page", "limit", "q"],
   "/api/bounties": ["page", "limit", "q", "isActive", "sort"],

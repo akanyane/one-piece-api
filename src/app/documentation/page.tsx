@@ -527,6 +527,15 @@ export default function DocumentationPage() {
                 <InlineCode>31</InlineCode> for Wano Country).
               </li>
               <li>
+                <EndpointCode>?canon=</EndpointCode>{" "}
+                <InlineCode>true</InlineCode> (the default),{" "}
+                <InlineCode>false</InlineCode> or <InlineCode>all</InlineCode>:
+                lists show canon characters only unless you ask for the
+                non-canon ones (movies, anime-only filler, games, novels, stage
+                shows). Each character has a <InlineCode>canon</InlineCode>{" "}
+                field.
+              </li>
+              <li>
                 Filters combine with AND, e.g.{" "}
                 <EndpointCode>
                   {"?affiliation={id}&status=alive&hasDevilFruit=true"}
