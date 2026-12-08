@@ -19,6 +19,7 @@ import { InteractiveCard } from "@/components/fx/interactive-card";
 import { Marquee } from "@/components/fx/marquee";
 import { Reveal } from "@/components/fx/reveal";
 import { HeroTerminal } from "@/components/home/hero-terminal";
+import { ShowcaseSection } from "@/components/home/showcase-section";
 import { GithubIcon } from "@/components/icons/github";
 import { PageBackdrop } from "@/components/layout/page-backdrop";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -348,7 +349,7 @@ export default async function Home() {
           </section>
 
           {/* ---------- Developers ---------- */}
-          <section className="mx-auto mt-20 max-w-6xl px-4 pb-24 md:mt-28 md:px-8">
+          <section className="mx-auto mt-20 max-w-6xl px-4 md:mt-28 md:px-8">
             <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
               <Reveal>
                 <p className="font-display text-[0.7rem] font-medium tracking-[0.28em] text-primary uppercase">
@@ -429,6 +430,9 @@ export default async function Home() {
               </Reveal>
             </div>
           </section>
+
+          {/* ---------- Showcase ---------- */}
+          <ShowcaseSection />
         </main>
 
         <SiteFooter />
