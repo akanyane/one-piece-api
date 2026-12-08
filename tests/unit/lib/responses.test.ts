@@ -135,3 +135,22 @@ describe("errorResponse", async () => {
     });
   });
 });
+
+describe("apiPage: cache-busters", () => {
+  it("leaves cache-buster params out of the Link URLs", () => {
+    const res = apiPage(
+      new Request(
+        "https://www.onepieceapi.com/api/ships?q=sunny&_=1765200000000&utm_source=x&cb=2",
+      ),
+      [],
+      { page: 1, limit: 10, total: 30 },
+    );
+    expect(res.headers.get("link")).toBe(
+      [
+        '<https://www.onepieceapi.com/api/ships?q=sunny&page=1&limit=10>; rel="first"',
+        '<https://www.onepieceapi.com/api/ships?q=sunny&page=2&limit=10>; rel="next"',
+        '<https://www.onepieceapi.com/api/ships?q=sunny&page=3&limit=10>; rel="last"',
+      ].join(", "),
+    );
+  });
+});

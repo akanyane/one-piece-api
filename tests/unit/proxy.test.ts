@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { withoutCacheBusters } from "@/lib/api-response";
 import { config, proxy } from "@/proxy";
 
 /** Captures what the proxy hands to `waitUntil` and lets tests await it. */
@@ -218,5 +219,49 @@ describe("proxy tracking", () => {
     proxy(request("/api/ships"), event);
     await settled();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy cache-buster params", () => {
+  it("redirects to the URL without them, keeping the real params", () => {
+    const { event } = fakeEvent();
+    const res = proxy(
+      request(
+        "/api/characters?q=luffy&_=1765200000000&limit=5&utm_source=x&CB=9&fbclid=a&gclid=b",
+      ),
+      event,
+    );
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(
+      "https://www.onepieceapi.com/api/characters?q=luffy&limit=5",
+    );
+    expect(res.headers.get("x-middleware-next")).toBeNull();
+  });
+
+  it("still records the original query string", async () => {
+    const { event, settled } = fakeEvent();
+    proxy(request("/api/characters?q=zoro&_=1"), event);
+    await settled();
+    expect(rpcBody().p_params).toContainEqual({ param: "other", value: "_" });
+  });
+
+  it("redirects even when tracking is off", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const { event, count } = fakeEvent();
+    const res = proxy(request("/api/arcs?utm_campaign=launch"), event);
+    expect(count()).toBe(0);
+    expect(res.headers.get("location")).toBe(
+      "https://www.onepieceapi.com/api/arcs",
+    );
+  });
+
+  it("passes clean URLs and look-alike params through untouched", () => {
+    const { event } = fakeEvent();
+    const res = proxy(request("/api/characters?q=_&utm=1&cbx=2"), event);
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("location")).toBeNull();
+    expect(
+      withoutCacheBusters(new URL("https://x.dev/api/ships?page=2")),
+    ).toBeNull();
   });
 });
