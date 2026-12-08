@@ -1,0 +1,52 @@
+name: Showcase my project
+description: Built something with the One Piece API? Ask to be listed on the site.
+title: "Showcase: "
+labels: ["showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for building on the API! Listed projects appear in the "Built on the Grand Line" section of onepieceapi.com.
+        Each request is reviewed by hand before it goes live.
+  - type: input
+    id: name
+    attributes:
+      label: Project name
+      placeholder: One Piece DLE
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: A public page anyone can open without signing in or paying.
+      placeholder: https://…
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - Game or quiz
+        - Website or wiki
+        - Discord or chat bot
+        - App
+        - Data or research
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: One sentence about it
+      description: Shown on the card, in English (about 120 characters).
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Confirmation
+      options:
+        - label: I maintain this project and I'm happy for it to be linked from onepieceapi.com.
+          required: true
