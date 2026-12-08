@@ -367,6 +367,98 @@
       #e9d8b4;
   }
 
+  /* Non-canon sources each print in their own ink. Shared by the reprint
+     posters, the catalog's source chips and the profile badge. */
+  [data-nc-source] {
+    --nc-ink: #3b4a63;
+  }
+  [data-nc-source="anime"] {
+    --nc-ink: #6b3fa0;
+  }
+  [data-nc-source="movie"] {
+    --nc-ink: #a3192e;
+  }
+  [data-nc-source="special"] {
+    --nc-ink: #b4570f;
+  }
+  [data-nc-source="game"] {
+    --nc-ink: #0f6e6a;
+  }
+  [data-nc-source="novel"] {
+    --nc-ink: #2f6a2b;
+  }
+  [data-nc-source="stage"] {
+    --nc-ink: #a12a77;
+  }
+  [data-nc-source="live-action"] {
+    --nc-ink: #1f4e8c;
+  }
+  [data-nc-source]:not(.wanted-poster) {
+    --nc-ink-ui: var(--nc-ink);
+  }
+  /* On the dark page (not on paper), lift the ink so it stays readable. */
+  .dark [data-nc-source]:not(.wanted-poster) {
+    --nc-ink-ui: color-mix(in oklab, var(--nc-ink) 55%, white);
+  }
+
+  /* An unofficial reprint: paler, cooler stock, a perforated frame in the
+     source's ink and a dog-eared corner. */
+  .wanted-poster--nc {
+    background:
+      radial-gradient(
+        ellipse at 80% 12%,
+        color-mix(in srgb, var(--nc-ink) 14%, transparent),
+        transparent 45%
+      ),
+      radial-gradient(
+        ellipse at 15% 92%,
+        rgba(90, 70, 40, 0.18),
+        transparent 45%
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgba(42, 26, 14, 0.025) 0 1px,
+        transparent 1px 4px
+      ),
+      linear-gradient(180deg, #f4ecd9, #e2d6bb);
+    outline: 1.5px dashed color-mix(in srgb, var(--nc-ink) 60%, transparent);
+    outline-offset: -6px;
+  }
+  .wanted-poster--nc::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 13%;
+    aspect-ratio: 1;
+    border-bottom-left-radius: 3px;
+    background: linear-gradient(
+      225deg,
+      var(--background) 0 50%,
+      color-mix(in srgb, var(--nc-ink) 30%, #d9c9a4) 50% 100%
+    );
+    box-shadow: -2px 2px 4px -1px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+  }
+  .wanted-poster--nc .wanted-img {
+    filter: sepia(0.18) contrast(1.04) saturate(0.95) hue-rotate(-4deg);
+  }
+  /* Inked on a paper label so it reads over dark art too. */
+  .wanted-nc-stamp {
+    color: var(--nc-ink);
+    background: color-mix(in srgb, #f4ecd9 88%, transparent);
+    border: 2px solid var(--nc-ink);
+    box-shadow:
+      inset 0 0 0 2px #f4ecd9,
+      inset 0 0 0 3.5px var(--nc-ink),
+      0 2px 6px -2px rgba(0, 0, 0, 0.45);
+    padding-inline: 0.6em;
+  }
+  .wanted-nc-footer {
+    color: var(--nc-ink);
+    border-color: color-mix(in srgb, var(--nc-ink) 45%, transparent);
+  }
+
   /* ---------- Release catalog objects (chapters, volumes, episodes, movies, arcs) ----------
      Like the wanted poster, each is a physical object and keeps its own
      palette in light and dark mode. */

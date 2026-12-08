@@ -347,6 +347,7 @@ export type Database = {
           id: string
           image_url: string | null
           name: Json | null
+          source: string | null
           status: string
         }
         Insert: {
@@ -360,6 +361,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: Json | null
+          source?: string | null
           status?: string
         }
         Update: {
@@ -373,6 +375,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: Json | null
+          source?: string | null
           status?: string
         }
         Relationships: []

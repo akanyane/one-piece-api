@@ -1,4 +1,5 @@
 import { MAX_LIMIT, MAX_OFFSET, MAX_PAGE } from "@/lib/api-params";
+import { CHARACTER_SOURCES } from "@/lib/characters-catalog-url";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -277,7 +278,7 @@ export const openApiSpec = {
       operationId: "listCharacters",
       summary: "List characters",
       description:
-        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki`, `race` or the arc they debuted in (`debutArc`). Canon characters only unless `canon=false` or `canon=all`. Filters combine with AND. An invalid value answers 400.",
+        "Characters, newest first, each with their bounties, devil fruits and affiliations. Filter by name with `q`, age with `ageBand`, `status`, current affiliation, current devil fruit, `hasDevilFruit`, `haki`, `race` or the arc they debuted in (`debutArc`). Canon characters only unless `canon=false`, `canon=all` or a non-canon `source`. Filters combine with AND. An invalid value answers 400.",
       tag: "Characters",
       schema: "Character",
       validates: true,
@@ -359,6 +360,17 @@ export const openApiSpec = {
             enum: ["true", "false", "all"],
             default: "true",
           },
+        },
+        {
+          name: "source",
+          in: "query",
+          description:
+            "Only non-canon characters from this source: `anime` (anime-only filler episodes), `movie`, `special` (TV specials and OVAs), `game`, `novel`, `stage` (stage shows, attractions and events), `live-action` or `other`. Implies `canon=false`; combined with `canon=true` it answers 400.",
+          schema: {
+            type: "string",
+            enum: [...CHARACTER_SOURCES],
+          },
+          example: "movie",
         },
       ],
     }),
@@ -787,7 +799,13 @@ export const openApiSpec = {
           canon: {
             type: "boolean",
             description:
-              "`false` for characters from movies, anime-only filler, games, novels or stage shows; `extra_data.first_appearance` names the source.",
+              "`false` for characters from movies, anime-only filler, games, novels or stage shows; `extra_data.first_appearance` names the work.",
+          },
+          source: {
+            type: ["string", "null"],
+            enum: [...CHARACTER_SOURCES, null],
+            description:
+              "Where a non-canon character comes from: `anime` (anime-only filler episodes), `movie`, `special` (TV specials and OVAs), `game`, `novel`, `stage` (stage shows, attractions and events), `live-action` or `other`. `null` for canon characters.",
           },
           extra_data: {
             type: ["object", "null"],

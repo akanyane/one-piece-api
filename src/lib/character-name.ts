@@ -1,8 +1,13 @@
-/** Readable label from `characters.name` JSON (en → romaji → jp). */
+/**
+ * Readable label from `characters.name` JSON (en → romaji → jp). The wiki's
+ * "(Non-Canon)" disambiguator is dropped: the site marks those characters
+ * on its own.
+ */
 export function displayCharacterName(name: unknown): string {
   if (!name || typeof name !== "object") return "Unknown";
   const o = name as Record<string, unknown>;
-  const en = typeof o.en === "string" ? o.en : "";
+  const en =
+    typeof o.en === "string" ? o.en.replace(/\s*\(Non-Canon\)\s*$/i, "") : "";
   const romaji = typeof o.romaji === "string" ? o.romaji : "";
   const jp = typeof o.jp === "string" ? o.jp : "";
   const s = en.trim() || romaji.trim() || jp.trim();
