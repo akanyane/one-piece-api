@@ -140,6 +140,7 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       { name: "debutArc", placeholder: "31", hint: "arc number or uuid" },
       { name: "race", placeholder: "fish-men", hint: "race slug" },
       { name: "canon", placeholder: "all", hint: "true, false or all" },
+      { name: "source", placeholder: "movie", hint: "non-canon source" },
     ],
     fields: [...CHARACTER_FIELDS, ...CHARACTER_RELATION_FIELDS],
   },

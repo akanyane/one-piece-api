@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { GET } from "@/app/api/characters/route";
 import {
   buildCharactersListHref,
+  CHARACTER_SOURCES,
   parseCanon,
   parseCharacterFilters,
+  parseSource,
 } from "@/lib/characters-catalog-url";
 import { apiUrl } from "../../helpers/combos";
 import { calls, recorded, respond } from "../../helpers/supabase-mock";
@@ -89,6 +91,108 @@ describe("site catalog: canon in the URL", () => {
         q: "",
         ageBand: "all",
         canon,
+      }),
+    ).toBe(href);
+  });
+});
+
+describe("parseCharacterFilters: source", () => {
+  const parse = (qs: string) => parseCharacterFilters(new URLSearchParams(qs));
+
+  it.each(CHARACTER_SOURCES)("source=%s implies canon=false", (source) => {
+    expect(parse(`source=${source}`)).toEqual({
+      filters: { source, canon: false },
+    });
+  });
+
+  it.each([
+    ["source=MOVIE", "movie"],
+    ["source=%20Live-Action%20", "live-action"],
+    ["source=game&canon=false", "game"],
+    ["source=game&canon=all", "game"],
+  ])("%s → %s", (qs, source) => {
+    expect(parse(qs)).toEqual({ filters: { source, canon: false } });
+  });
+
+  it.each(["source=film", "source=manga", "source=movies"])(
+    "%s is an error",
+    (qs) => {
+      expect(parse(qs)).toEqual({
+        error: `Invalid source: use ${CHARACTER_SOURCES.join(", ")}`,
+      });
+    },
+  );
+
+  it("can't be combined with canon=true", () => {
+    expect(parse("source=movie&canon=true")).toEqual({
+      error: "source can't be combined with canon=true",
+    });
+  });
+
+  it("treats a blank value as absent", () => {
+    expect(parse("source=%20")).toEqual({ filters: {} });
+  });
+});
+
+describe("GET /api/characters?source=", () => {
+  it.each([
+    [
+      { source: "movie" },
+      [
+        ["canon", false],
+        ["source", "movie"],
+      ],
+    ],
+    [
+      { source: "anime", canon: "all" },
+      [
+        ["canon", false],
+        ["source", "anime"],
+      ],
+    ],
+  ])("%j filters with %j", async (params, eq) => {
+    respond(() => ({ data: [], count: 0 }));
+    const res = await GET(new Request(apiUrl("/api/characters", params)));
+    expect(res.status).toBe(200);
+    expect(calls(recorded[0], "eq")).toEqual(eq);
+  });
+
+  it("400 for canon=true with a source, without querying", async () => {
+    const res = await GET(
+      new Request(apiUrl("/api/characters", { source: "game", canon: "true" })),
+    );
+    expect(res.status).toBe(400);
+    expect(recorded).toHaveLength(0);
+  });
+});
+
+describe("site catalog: source in the URL", () => {
+  it.each([
+    [undefined, undefined],
+    ["", undefined],
+    ["junk", undefined],
+    ["movie", "movie"],
+    [" GAME ", "game"],
+    [["novel", "movie"], "novel"],
+  ] as const)("parseSource(%j) → %j", (raw, expected) => {
+    expect(parseSource(raw as string | string[] | undefined)).toBe(expected);
+  });
+
+  it.each([
+    [{ source: "movie" }, "/characters?page=1&limit=12&source=movie"],
+    [
+      { source: "game", canon: "all" },
+      "/characters?page=1&limit=12&source=game",
+    ],
+    [{ canon: false }, "/characters?page=1&limit=12&canon=false"],
+  ] as const)("buildCharactersListHref %j → %s", (opts, href) => {
+    expect(
+      buildCharactersListHref({
+        page: 1,
+        limit: 12,
+        q: "",
+        ageBand: "all",
+        ...opts,
       }),
     ).toBe(href);
   });

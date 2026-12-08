@@ -6,6 +6,7 @@ import {
   type AgeBand,
   buildCharactersListHref,
   type CanonFilter,
+  type CharacterSource,
   type HakiKind,
 } from "@/lib/characters-catalog-url";
 
@@ -22,6 +23,7 @@ export function CharactersPagination({
   debutArc,
   race,
   canon,
+  source,
 }: {
   page: number;
   limit: number;
@@ -33,6 +35,7 @@ export function CharactersPagination({
   debutArc?: string;
   race?: string;
   canon?: CanonFilter;
+  source?: CharacterSource;
 }) {
   const totalPages =
     count !== null ? Math.max(1, Math.ceil(count / limit)) : null;
@@ -50,6 +53,7 @@ export function CharactersPagination({
       debutArc,
       race,
       canon,
+      source,
     });
 
   return (

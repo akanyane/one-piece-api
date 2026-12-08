@@ -58,6 +58,33 @@ export function parseCanon(
   return undefined;
 }
 
+/**
+ * Where a non-canon character comes from, in the order the site lists them.
+ * Canon characters have no source.
+ */
+export const CHARACTER_SOURCES = [
+  "anime",
+  "movie",
+  "special",
+  "game",
+  "novel",
+  "stage",
+  "live-action",
+  "other",
+] as const;
+export type CharacterSource = (typeof CHARACTER_SOURCES)[number];
+
+function asSource(v: string | undefined): CharacterSource | undefined {
+  return CHARACTER_SOURCES.find((s) => s === v);
+}
+
+/** `source` from a site URL; anything unknown means no filter. */
+export function parseSource(
+  raw: string | string[] | undefined,
+): CharacterSource | undefined {
+  return asSource((Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase());
+}
+
 /** Race slug from a site URL; anything malformed means no filter. */
 export function parseRaceSlug(
   raw: string | string[] | undefined,
@@ -105,6 +132,8 @@ export function buildCharactersListHref(opts: {
   race?: string;
   /** Omitted or `true`: canon only, so it stays out of the URL. */
   canon?: CanonFilter;
+  /** A non-canon source; implies non-canon, so `canon` is dropped. */
+  source?: CharacterSource;
 }): string {
   const params = new URLSearchParams({
     page: String(opts.page),
@@ -115,7 +144,8 @@ export function buildCharactersListHref(opts: {
   if (opts.haki) params.set("haki", opts.haki);
   if (opts.debutArc) params.set("debutArc", opts.debutArc);
   if (opts.race) params.set("race", opts.race);
-  if (opts.canon === false || opts.canon === "all") {
+  if (opts.source) params.set("source", opts.source);
+  else if (opts.canon === false || opts.canon === "all") {
     params.set("canon", String(opts.canon));
   }
   return `/characters?${params.toString()}`;
@@ -160,10 +190,12 @@ export type CharacterFilters = {
   race?: string;
   /** Absent means canon only; `false` non-canon only; `"all"` both. */
   canon?: CanonFilter;
+  /** Non-canon characters from this source only (implies `canon: false`). */
+  source?: CharacterSource;
 };
 
 /**
- * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki`, `debutArc`, `race` and `canon` from a public API
+ * `status`, `affiliation`, `devilFruit`, `hasDevilFruit`, `haki`, `debutArc`, `race`, `canon` and `source` from a public API
  * request. Blank values count as absent; anything else that isn't valid is an
  * error (a 400), so a typo never silently returns every character.
  */
@@ -231,6 +263,20 @@ export function parseCharacterFilters(
       return { error: "Invalid canon: use true, false or all" };
     }
     filters.canon = canon === "all" ? "all" : canon === "true";
+  }
+
+  const source = get("source")?.toLowerCase();
+  if (source) {
+    const match = asSource(source);
+    if (!match) {
+      return { error: `Invalid source: use ${CHARACTER_SOURCES.join(", ")}` };
+    }
+    // Only non-canon characters have a source.
+    if (filters.canon === true) {
+      return { error: "source can't be combined with canon=true" };
+    }
+    filters.source = match;
+    filters.canon = false;
   }
 
   if (filters.devilFruit && filters.hasDevilFruit === false) {

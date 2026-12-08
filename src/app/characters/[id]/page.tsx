@@ -16,6 +16,10 @@ import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 
 import { headlineBounty } from "@/components/characters/character-card";
+import {
+  knownSource,
+  SOURCE_META,
+} from "@/components/characters/character-source";
 import { WantedPoster } from "@/components/characters/wanted-poster";
 import { BlurText } from "@/components/fx/blur-text";
 import { CopyButton } from "@/components/fx/copy-button";
@@ -50,6 +54,7 @@ import {
   displayFruitName,
   subtitleFruitName,
 } from "@/lib/character-name";
+import { buildCharactersListHref } from "@/lib/characters-catalog-url";
 import { getCrewmates, getRelease } from "@/lib/data";
 import { formatBirthday } from "@/lib/format-birthday";
 import { SITE_URL } from "@/lib/site";
@@ -232,6 +237,9 @@ export default async function CharacterDetailPage({
   const dossier = characterDossier(character.extra_data);
   const birthday = formatBirthday(character.birthday);
   const bounty = headlineBounty(character.bounties);
+  const source = knownSource(character.source);
+  const sourceMeta = source ? SOURCE_META[source] : undefined;
+  const SourceIcon = sourceMeta?.icon;
   const status = character.status?.trim() || "Unknown";
 
   // Bounties carry no in-story date, so show them as a progression by amount.
@@ -339,6 +347,7 @@ export default async function CharacterDetailPage({
                     nameJp={jp ?? undefined}
                     nonCanon={character.canon === false}
                     priority
+                    source={source}
                     status={character.status}
                   />
                 </InteractiveCard>
@@ -397,12 +406,36 @@ export default async function CharacterDetailPage({
                     {status}
                   </span>
                   {character.canon === false ? (
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                      title="Appears outside the manga: a movie, anime-only filler, game, novel or stage show"
+                    <Link
+                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[color-mix(in_oklab,var(--nc-ink-ui)_55%,transparent)] bg-[color-mix(in_oklab,var(--nc-ink-ui)_10%,transparent)] px-3 py-1 text-xs font-medium text-[var(--nc-ink-ui)] transition-colors hover:bg-[color-mix(in_oklab,var(--nc-ink-ui)_18%,transparent)]"
+                      data-nc-source={source ?? "unknown"}
+                      href={buildCharactersListHref({
+                        page: 1,
+                        limit: 12,
+                        q: "",
+                        ageBand: "all",
+                        canon: false,
+                        source,
+                      })}
+                      title={
+                        sourceMeta
+                          ? `Non-canon: ${sourceMeta.hint}. See every one.`
+                          : "Appears outside the manga: a movie, anime-only filler, game, novel or stage show"
+                      }
                     >
+                      {SourceIcon ? (
+                        <SourceIcon aria-hidden className="size-3.5" />
+                      ) : null}
                       Non-canon
-                    </span>
+                      {sourceMeta ? (
+                        <>
+                          <span aria-hidden className="opacity-50">
+                            ·
+                          </span>
+                          {sourceMeta.label}
+                        </>
+                      ) : null}
+                    </Link>
                   ) : null}
                   {affiliations
                     .filter((a) => a.isActive)

@@ -32,6 +32,12 @@ const CHARACTER_FIELD_DEFS: FieldDef<keyof Tables<"characters">>[] = [
     notes: "false for movie, anime-only, game, novel and stage-show characters",
   },
   {
+    key: "source",
+    type: "string | null",
+    notes:
+      "Non-canon only: anime, movie, special, game, novel, stage, live-action or other",
+  },
+  {
     key: "extra_data",
     type: "object | null",
     notes:

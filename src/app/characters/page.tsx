@@ -25,6 +25,7 @@ import {
   type AgeBand,
   buildCharactersListHref,
   type CanonFilter,
+  type CharacterSource,
   type HakiKind,
   parseAgeBand,
   parseCanon,
@@ -32,8 +33,14 @@ import {
   parseHakiKind,
   parseNameQuery,
   parseRaceSlug,
+  parseSource,
 } from "@/lib/characters-catalog-url";
-import { getCharacters, getRace, getRelease } from "@/lib/data";
+import {
+  getCharacterSourceCounts,
+  getCharacters,
+  getRace,
+  getRelease,
+} from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +75,7 @@ async function fetchCharacters(
   debutArc: ReturnType<typeof parseDebutArc>,
   race: string | undefined,
   canon: CanonFilter | undefined,
+  source: CharacterSource | undefined,
 ): Promise<
   { ok: true; data: ApiCharacter[]; count: number | null } | { ok: false }
 > {
@@ -81,6 +89,7 @@ async function fetchCharacters(
       debutArc,
       race,
       canon,
+      source,
       portraitsFirst: true,
     });
     return { ok: true, data: data as ApiCharacter[], count };
@@ -101,6 +110,7 @@ export default async function CharactersPage({
     debutArc?: string;
     race?: string;
     canon?: string;
+    source?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -112,17 +122,30 @@ export default async function CharactersPage({
   const haki = parseHakiKind(sp.haki);
   const debutArc = parseDebutArc(sp.debutArc);
   const race = parseRaceSlug(sp.race);
-  const canon = parseCanon(sp.canon);
+  const source = parseSource(sp.source);
+  // A source implies non-canon.
+  const canon = source ? false : parseCanon(sp.canon);
   const debutArcParam = debutArc
     ? "id" in debutArc
       ? debutArc.id
       : String(debutArc.number)
     : undefined;
 
-  const [result, debutArcRow, raceRow] = await Promise.all([
-    fetchCharacters(page, limit, q, ageBand, haki, debutArc, race, canon),
+  const [result, debutArcRow, raceRow, sourceCounts] = await Promise.all([
+    fetchCharacters(
+      page,
+      limit,
+      q,
+      ageBand,
+      haki,
+      debutArc,
+      race,
+      canon,
+      source,
+    ),
     debutArc ? getRelease("arcs", debutArc).catch(() => null) : null,
     race ? getRace({ slug: race }).catch(() => null) : null,
+    getCharacterSourceCounts().catch(() => null),
   ]);
   const debutArcName = (debutArcRow as { name?: { en?: string } } | null)?.name
     ?.en;
@@ -136,6 +159,7 @@ export default async function CharactersPage({
     debutArc: debutArcParam,
     race,
     canon,
+    source,
   });
 
   const firstPageHref = buildCharactersListHref({
@@ -145,6 +169,7 @@ export default async function CharactersPage({
     ageBand,
     haki,
     canon,
+    source,
   });
 
   return (
@@ -180,6 +205,8 @@ export default async function CharactersPage({
           limit={limit}
           q={q}
           race={race}
+          source={source}
+          sourceCounts={sourceCounts}
         />
 
         {race ? (
@@ -206,6 +233,7 @@ export default async function CharactersPage({
                 haki,
                 debutArc: debutArcParam,
                 canon,
+                source,
               })}
             >
               Clear
@@ -230,6 +258,7 @@ export default async function CharactersPage({
                 ageBand,
                 haki,
                 canon,
+                source,
               })}
             >
               Clear
@@ -327,6 +356,7 @@ export default async function CharactersPage({
                 debutArc={debutArcParam}
                 haki={haki}
                 race={race}
+                source={source}
                 count={result.count}
                 limit={limit}
                 page={page}

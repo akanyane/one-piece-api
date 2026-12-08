@@ -2,8 +2,15 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { clampLimit, clampOffset, clampPage } from "@/lib/api-params";
 import type { BountySort } from "@/lib/bounties-catalog-url";
-import type { AgeBand, CharacterFilters } from "@/lib/characters-catalog-url";
-import { ageRangeForBand } from "@/lib/characters-catalog-url";
+import type {
+  AgeBand,
+  CharacterFilters,
+  CharacterSource,
+} from "@/lib/characters-catalog-url";
+import {
+  ageRangeForBand,
+  CHARACTER_SOURCES,
+} from "@/lib/characters-catalog-url";
 import { supabase } from "@/supabase/client";
 
 /** Reference data (characters, devil fruits, bounties) only changes when someone runs a data pass. */
@@ -355,8 +362,9 @@ async function fetchCharacters(params: GetCharactersParams) {
       if (debut.to !== null) query = query.lte(debut.column, debut.to);
     }
     // Canon only unless asked otherwise (non-canon: movies, filler, games…).
-    const canon = params.canon ?? true;
+    const canon = params.source ? false : (params.canon ?? true);
     if (canon !== "all") query = query.eq("canon", canon);
+    if (params.source) query = query.eq("source", params.source);
     return query;
   };
 
@@ -1124,6 +1132,33 @@ async function fetchAllCharacterIds() {
   if (error) throw error;
   return data;
 }
+
+async function fetchCharacterSourceCounts() {
+  const count = async (column: "canon" | "source", value: boolean | string) => {
+    const { count, error } = await supabase
+      .from("characters")
+      .select("id", { count: "exact", head: true })
+      .eq(column, value);
+    if (error) throw error;
+    return count ?? 0;
+  };
+  const [canon, ...bySource] = await Promise.all([
+    count("canon", true),
+    ...CHARACTER_SOURCES.map((source) => count("source", source)),
+  ]);
+  const sources = Object.fromEntries(
+    CHARACTER_SOURCES.map((source, i) => [source, bySource[i]]),
+  ) as Record<CharacterSource, number>;
+  const nonCanon = bySource.reduce((sum, n) => sum + n, 0);
+  return { canon, nonCanon, sources };
+}
+
+/** Canon and non-canon totals, and non-canon per source, for the catalog filter. */
+export const getCharacterSourceCounts = unstable_cache(
+  fetchCharacterSourceCounts,
+  ["character-source-counts"],
+  { revalidate: REVALIDATE_SECONDS, tags: ["characters"] },
+);
 
 /** Every character id + created_at, for the sitemap. Not paginated -- this is the full set. */
 export const getAllCharacterIds = unstable_cache(

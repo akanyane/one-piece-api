@@ -6,6 +6,7 @@ import {
   getAllCharacterIds,
   getAllDevilFruitIds,
   getCharacterProfile,
+  getCharacterSourceCounts,
   getCharacters,
   getCrewmates,
   getDevilFruitProfile,
@@ -205,6 +206,39 @@ describe("getSiteStats", () => {
   it("throws if any count fails", async () => {
     respond((q) => (q.table === "ships" ? { error: DB_ERROR } : { count: 1 }));
     await expect(getSiteStats()).rejects.toEqual(DB_ERROR);
+  });
+});
+
+describe("getCharacterSourceCounts", () => {
+  it("counts canon rows and each non-canon source with HEAD queries", async () => {
+    respond((q) => {
+      const [column, value] = call(q, "eq");
+      if (column === "canon") return { count: 1540 };
+      return { count: value === "game" ? 300 : value === "other" ? null : 10 };
+    });
+    expect(await getCharacterSourceCounts()).toEqual({
+      canon: 1540,
+      nonCanon: 360,
+      sources: {
+        anime: 10,
+        movie: 10,
+        special: 10,
+        game: 300,
+        novel: 10,
+        stage: 10,
+        "live-action": 10,
+        other: 0,
+      },
+    });
+    for (const q of recorded)
+      expect(call(q, "select")).toEqual(["id", { count: "exact", head: true }]);
+  });
+
+  it("throws if any count fails", async () => {
+    respond((q) =>
+      call(q, "eq")[1] === "novel" ? { error: DB_ERROR } : { count: 1 },
+    );
+    await expect(getCharacterSourceCounts()).rejects.toEqual(DB_ERROR);
   });
 });
 

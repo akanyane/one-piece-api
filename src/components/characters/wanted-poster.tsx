@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { SOURCE_META } from "@/components/characters/character-source";
+import type { CharacterSource } from "@/lib/characters-catalog-url";
 import { cn } from "@/lib/utils";
 
 export type WantedPosterProps = {
@@ -10,8 +12,10 @@ export type WantedPosterProps = {
   /** Berries; `null` prints "no bounty on record". */
   bounty: number | null;
   status?: string | null;
-  /** Stamps the poster NON-CANON (movie, filler, game, novel…). */
+  /** Prints the poster as an unofficial reprint (movie, filler, game, novel…). */
   nonCanon?: boolean;
+  /** Where a non-canon character comes from: picks the ink, stamp and footer. */
+  source?: CharacterSource;
   /** Small line under the bounty (e.g. "Age 19 · 174 cm"). */
   footnote?: string;
   /** "sm" is used by the homepage marquee. */
@@ -29,6 +33,9 @@ export function formatBerries(n: number) {
  * A Marine-issue WANTED poster: aged parchment, ink frame, sepia portrait
  * multiplied into the paper, and a DECEASED stamp when it applies. Looks the
  * same in light and dark mode on purpose — it's a physical object.
+ * Non-canon characters get a reprint instead: paler stock, a perforated
+ * frame and a dog-eared corner in their source's ink, a stamp naming the
+ * source and a footer that isn't Marine issue.
  * Reads `--mx` / `--my` / `--h` from an ancestor for its lantern glare.
  */
 export function WantedPoster({
@@ -38,6 +45,7 @@ export function WantedPoster({
   bounty,
   status,
   nonCanon = false,
+  source,
   footnote,
   size = "md",
   priority = false,
@@ -45,14 +53,18 @@ export function WantedPoster({
 }: WantedPosterProps) {
   const sm = size === "sm";
   const deceased = status?.toLowerCase() === "deceased";
+  const meta = source ? SOURCE_META[source] : undefined;
+  const SourceIcon = meta?.icon;
 
   return (
     <article
       className={cn(
         "wanted-poster relative flex h-full flex-col items-center text-center text-[#2a1a0e] [container-type:inline-size]",
+        nonCanon && "wanted-poster--nc",
         sm ? "gap-1.5 p-3 pb-2.5" : "gap-2 p-4 pb-3.5",
         className,
       )}
+      data-nc-source={nonCanon ? (source ?? "unknown") : undefined}
     >
       <p
         className={cn(
@@ -109,11 +121,11 @@ export function WantedPoster({
         {nonCanon ? (
           <span
             className={cn(
-              "font-wanted pointer-events-none absolute top-2 right-2 rotate-[6deg] border-2 border-[#1f4e8c] px-1.5 py-px tracking-[0.08em] whitespace-nowrap text-[#1f4e8c] opacity-85 mix-blend-multiply",
-              "text-[clamp(0.5rem,4.4cqw,0.8rem)]",
+              "wanted-nc-stamp font-wanted pointer-events-none absolute top-3 left-2 -rotate-[8deg] pt-0.5 tracking-[0.1em] whitespace-nowrap",
+              "text-[clamp(0.7rem,6.6cqw,1.15rem)]",
             )}
           >
-            NON-CANON
+            {meta?.stamp ?? "NON-CANON"}
           </span>
         ) : null}
       </div>
@@ -166,14 +178,34 @@ export function WantedPoster({
         </p>
       ) : null}
 
-      <p
-        className={cn(
-          "font-wanted w-full border-t border-[#2a1a0e]/30 pt-1 tracking-[0.5em] text-[#2a1a0e]/70",
-          "text-[clamp(0.45rem,3.6cqw,0.65rem)]",
-        )}
-      >
-        MARINE
-      </p>
+      {nonCanon ? (
+        <p
+          className={cn(
+            "wanted-nc-footer font-wanted flex w-full items-center justify-center gap-[0.6em] border-t border-dashed pt-1 tracking-[0.3em]",
+            "text-[clamp(0.45rem,3.6cqw,0.65rem)]",
+          )}
+        >
+          {SourceIcon ? (
+            <SourceIcon aria-hidden className="size-[1.25em] shrink-0" />
+          ) : null}
+          <span className="whitespace-nowrap">NON-CANON</span>
+          {meta ? (
+            // Narrow posters drop it: the stamp already names the source.
+            <span className="truncate @max-[13rem]:hidden">
+              · {meta.label.toUpperCase()}
+            </span>
+          ) : null}
+        </p>
+      ) : (
+        <p
+          className={cn(
+            "font-wanted w-full border-t border-[#2a1a0e]/30 pt-1 tracking-[0.5em] text-[#2a1a0e]/70",
+            "text-[clamp(0.45rem,3.6cqw,0.65rem)]",
+          )}
+        >
+          MARINE
+        </p>
+      )}
 
       {/* Lantern glare that follows the cursor. */}
       <div

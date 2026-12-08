@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { knownSource } from "@/components/characters/character-source";
 import { WantedPoster } from "@/components/characters/wanted-poster";
 import { InteractiveCard } from "@/components/fx/interactive-card";
 import { displayCharacterName } from "@/lib/character-name";
@@ -26,6 +27,8 @@ export type ApiCharacter = {
   image_url: string | null;
   /** `false` for movie, filler, game, novel and stage-show characters. */
   canon?: boolean;
+  /** Non-canon only: where the character comes from (`movie`, `game`…). */
+  source?: string | null;
   bounties?: ApiBounty[] | null;
 };
 
@@ -90,6 +93,7 @@ export function CharacterCard({
           nameJp={japaneseName(character.name)}
           nonCanon={character.canon === false}
           priority={priority}
+          source={knownSource(character.source)}
           status={character.status}
         />
       </InteractiveCard>

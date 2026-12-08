@@ -536,6 +536,17 @@ export default function DocumentationPage() {
                 field.
               </li>
               <li>
+                <EndpointCode>?source=</EndpointCode>{" "}
+                <InlineCode>anime</InlineCode>, <InlineCode>movie</InlineCode>,{" "}
+                <InlineCode>special</InlineCode>, <InlineCode>game</InlineCode>,{" "}
+                <InlineCode>novel</InlineCode>, <InlineCode>stage</InlineCode>,{" "}
+                <InlineCode>live-action</InlineCode> or{" "}
+                <InlineCode>other</InlineCode>: non-canon characters from one
+                source (implies <InlineCode>canon=false</InlineCode>). Each
+                character has a <InlineCode>source</InlineCode> field,{" "}
+                <InlineCode>null</InlineCode> when canon.
+              </li>
+              <li>
                 Filters combine with AND, e.g.{" "}
                 <EndpointCode>
                   {"?affiliation={id}&status=alive&hasDevilFruit=true"}
