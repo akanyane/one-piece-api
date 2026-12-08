@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.32.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.31.1...one-piece-api-v0.32.0) (2026-12-08)
+
+
+### Features
+
+* **characters:** add non-canon characters behind a canon flag ([26a6835](https://github.com/akanyane/one-piece-api/commit/26a683511d4b08456c5ba6fde392b524286e051e))
+* **characters:** add non-canon characters behind a canon flag ([9e5766f](https://github.com/akanyane/one-piece-api/commit/9e5766f84a4e3a29870b244ee1c32709bd5b4762))
+
 ## [0.31.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.31.0...one-piece-api-v0.31.1) (2026-12-01)
 
 
