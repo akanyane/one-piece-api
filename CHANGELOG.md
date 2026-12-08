@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.34.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.33.0...one-piece-api-v0.34.0) (2026-12-08)
+
+
+### Features
+
+* **weapons:** show weapon photos on certificates and profiles ([79264c1](https://github.com/akanyane/one-piece-api/commit/79264c13e957b32c49a9e83e6b5dcf382beb7fb4))
+* **weapons:** show weapon photos on certificates and profiles ([6973792](https://github.com/akanyane/one-piece-api/commit/69737928784d543b9d371bb1c17f1780312024b5))
+
 ## [0.33.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.32.0...one-piece-api-v0.33.0) (2026-12-08)
 
 
