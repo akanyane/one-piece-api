@@ -1,5 +1,6 @@
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { withoutCacheBusters } from "@/lib/api-response";
 import {
   agentName,
   classifyClient,
@@ -48,7 +49,12 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
       }),
     );
   }
-  return NextResponse.next();
+  // Cache-busters (jQuery's `_=<timestamp>`, `cb`) and campaign tags make
+  // every URL unique, so the CDN never serves them from cache. Serve the clean
+  // URL instead: the routes ignore these params anyway. Tracking above still
+  // sees the original query string.
+  const clean = withoutCacheBusters(request.nextUrl);
+  return clean ? NextResponse.rewrite(clean) : NextResponse.next();
 }
 
 export const config = {

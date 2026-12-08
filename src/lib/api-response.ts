@@ -33,7 +33,10 @@ export function apiPage<T>(
       ? pageLinks(page, limit, total)
       : offsetLinks(offset, limit, total);
   const url = ([param, n]: [string, number]) => {
-    const u = new URL(request.url);
+    // Links never carry cache-busters: the CDN shares this response between
+    // the clean URL and every busted variant of it (see proxy.ts).
+    const raw = new URL(request.url);
+    const u = withoutCacheBusters(raw) ?? raw;
     u.searchParams.delete(param === "page" ? "offset" : "page");
     u.searchParams.set(param, String(n));
     u.searchParams.set("limit", String(limit));
@@ -76,4 +79,16 @@ function offsetLinks(
   if (offset + limit < total) links.push(["next", at(offset + limit)]);
   links.push(["last", at(last)]);
   return links;
+}
+
+/** Params that never change a response, only the cache key. */
+const CACHE_BUSTER = /^(_|cb|fbclid|gclid|utm_[a-z]+)$/i;
+
+/** The URL without cache-buster params, or null when it has none. */
+export function withoutCacheBusters(url: URL): URL | null {
+  const drop = [...url.searchParams.keys()].filter((k) => CACHE_BUSTER.test(k));
+  if (drop.length === 0) return null;
+  const clean = new URL(url);
+  for (const k of drop) clean.searchParams.delete(k);
+  return clean;
 }
