@@ -354,6 +354,9 @@ async function fetchCharacters(params: GetCharactersParams) {
       query = query.gte(debut.column, debut.from);
       if (debut.to !== null) query = query.lte(debut.column, debut.to);
     }
+    // Canon only unless asked otherwise (non-canon: movies, filler, games…).
+    const canon = params.canon ?? true;
+    if (canon !== "all") query = query.eq("canon", canon);
     return query;
   };
 

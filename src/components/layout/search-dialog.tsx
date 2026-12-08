@@ -59,7 +59,7 @@ export function SearchDialog({
     const t = setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/characters?q=${encodeURIComponent(q)}&limit=6`,
+          `/api/characters?q=${encodeURIComponent(q)}&limit=6&canon=all`,
           { signal: ctrl.signal },
         );
         const data = res.ok ? ((await res.json()) as Hit[]) : [];

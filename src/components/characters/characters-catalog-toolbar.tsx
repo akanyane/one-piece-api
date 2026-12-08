@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   type AgeBand,
   buildCharactersListHref,
+  type CanonFilter,
   type HakiKind,
 } from "@/lib/characters-catalog-url";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,13 @@ const AGE_OPTIONS: { band: AgeBand; label: string }[] = [
   { band: "18-29", label: "18–29" },
   { band: "30-59", label: "30–59" },
   { band: "60+", label: "60+" },
+];
+
+/** Canon is the default and stays out of the URL. */
+const CANON_OPTIONS: { value: CanonFilter | undefined; label: string }[] = [
+  { value: undefined, label: "Canon" },
+  { value: false, label: "Non-canon" },
+  { value: "all", label: "Both" },
 ];
 
 /** The three kinds, as they're written in Japanese: "color of …". */
@@ -31,6 +39,7 @@ export function CharactersCatalogToolbar({
   haki,
   debutArc,
   race,
+  canon,
   limit,
 }: {
   q: string;
@@ -40,9 +49,12 @@ export function CharactersCatalogToolbar({
   debutArc?: string;
   /** Race slug, kept on every link like debutArc. */
   race?: string;
+  /** Undefined: canon only. */
+  canon?: CanonFilter;
   limit: number;
 }) {
-  const hasFilters = Boolean(q) || ageBand !== "all" || Boolean(haki);
+  const hasFilters =
+    Boolean(q) || ageBand !== "all" || Boolean(haki) || canon !== undefined;
   const clearHref = buildCharactersListHref({
     page: 1,
     limit,
@@ -68,6 +80,9 @@ export function CharactersCatalogToolbar({
             <input name="debutArc" type="hidden" value={debutArc} />
           ) : null}
           {race ? <input name="race" type="hidden" value={race} /> : null}
+          {canon !== undefined ? (
+            <input name="canon" type="hidden" value={String(canon)} />
+          ) : null}
           <div className="relative min-w-0 flex-1">
             <label className="sr-only" htmlFor="character-search">
               Search by name
@@ -116,6 +131,7 @@ export function CharactersCatalogToolbar({
               haki,
               debutArc,
               race,
+              canon,
             });
             return (
               <Button
@@ -148,6 +164,7 @@ export function CharactersCatalogToolbar({
               haki: active ? undefined : kind,
               debutArc,
               race,
+              canon,
             });
             return (
               <Button
@@ -162,6 +179,40 @@ export function CharactersCatalogToolbar({
                 <span className="font-kana text-[0.8rem]" lang="ja">
                   {kanji}
                 </span>
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-[0.65rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+          Source
+        </p>
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {CANON_OPTIONS.map(({ value, label }) => {
+            const active = canon === value;
+            const href = buildCharactersListHref({
+              page: 1,
+              limit,
+              q,
+              ageBand,
+              haki,
+              debutArc,
+              race,
+              canon: value,
+            });
+            return (
+              <Button
+                aria-pressed={active}
+                className="shrink-0 rounded-full"
+                key={label}
+                nativeButton={false}
+                render={<Link href={href} scroll={false} />}
+                size="sm"
+                variant={active ? "default" : "outline"}
+              >
                 {label}
               </Button>
             );

@@ -91,6 +91,7 @@ Some endpoints take extra filters:
 | `/api/characters` | `affiliation` | An affiliation id. Only its current members |
 | `/api/characters` | `devilFruit` | A devil fruit id. Only its current user |
 | `/api/characters` | `hasDevilFruit` | `true` (has a devil fruit now) or `false` |
+| `/api/characters` | `canon` | `true` (default: canon only), `false` (movies, anime-only filler, games, novels, stage shows) or `all` |
 | `/api/bounties` | `isActive` | `true` (current bounties only) or `false` (superseded only) |
 | `/api/bounties` | `sort` | `newest` (default), `high`, `low` |
 

@@ -337,6 +337,7 @@ export default async function CharacterDetailPage({
                     imageUrl={character.image_url}
                     name={title}
                     nameJp={jp ?? undefined}
+                    nonCanon={character.canon === false}
                     priority
                     status={character.status}
                   />
@@ -395,6 +396,14 @@ export default async function CharacterDetailPage({
                     <span className="size-1.5 rounded-full bg-current" />
                     {status}
                   </span>
+                  {character.canon === false ? (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
+                      title="Appears outside the manga: a movie, anime-only filler, game, novel or stage show"
+                    >
+                      Non-canon
+                    </span>
+                  ) : null}
                   {affiliations
                     .filter((a) => a.isActive)
                     .slice(0, 2)

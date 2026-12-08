@@ -10,6 +10,8 @@ export type WantedPosterProps = {
   /** Berries; `null` prints "no bounty on record". */
   bounty: number | null;
   status?: string | null;
+  /** Stamps the poster NON-CANON (movie, filler, game, novel…). */
+  nonCanon?: boolean;
   /** Small line under the bounty (e.g. "Age 19 · 174 cm"). */
   footnote?: string;
   /** "sm" is used by the homepage marquee. */
@@ -35,6 +37,7 @@ export function WantedPoster({
   imageUrl,
   bounty,
   status,
+  nonCanon = false,
   footnote,
   size = "md",
   priority = false,
@@ -101,6 +104,16 @@ export function WantedPoster({
             )}
           >
             DECEASED
+          </span>
+        ) : null}
+        {nonCanon ? (
+          <span
+            className={cn(
+              "font-wanted pointer-events-none absolute top-2 right-2 rotate-[6deg] border-2 border-[#1f4e8c] px-1.5 py-px tracking-[0.08em] whitespace-nowrap text-[#1f4e8c] opacity-85 mix-blend-multiply",
+              "text-[clamp(0.5rem,4.4cqw,0.8rem)]",
+            )}
+          >
+            NON-CANON
           </span>
         ) : null}
       </div>

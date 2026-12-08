@@ -78,7 +78,10 @@ describe("GET /api/characters?haki=", () => {
         CHARACTER_SELECT + HAKI_JOIN,
         { count: "exact", head: false },
       ]);
-      expect(calls(recorded[0], "eq")).toEqual([["haki_filter.haki", haki]]);
+      expect(calls(recorded[0], "eq")).toEqual([
+        ["haki_filter.haki", haki],
+        ["canon", true],
+      ]);
     },
   );
 

@@ -27,6 +27,11 @@ const CHARACTER_FIELD_DEFS: FieldDef<keyof Tables<"characters">>[] = [
   { key: "status", type: "string" },
   { key: "image_url", type: "string | null" },
   {
+    key: "canon",
+    type: "boolean",
+    notes: "false for movie, anime-only, game, novel and stage-show characters",
+  },
+  {
     key: "extra_data",
     type: "object | null",
     notes:
@@ -35,7 +40,8 @@ const CHARACTER_FIELD_DEFS: FieldDef<keyof Tables<"characters">>[] = [
   {
     key: "first_chapter",
     type: "number | null",
-    notes: "Manga debut, from first_appearance; null for anime/SBS/novel-only",
+    notes:
+      "Manga debut, from first_appearance; null for anime/SBS/novel-only and non-canon",
   },
   { key: "first_episode", type: "number | null", notes: "Anime debut" },
 ];

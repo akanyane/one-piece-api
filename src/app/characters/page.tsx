@@ -24,8 +24,10 @@ import { displayCharacterName } from "@/lib/character-name";
 import {
   type AgeBand,
   buildCharactersListHref,
+  type CanonFilter,
   type HakiKind,
   parseAgeBand,
+  parseCanon,
   parseDebutArc,
   parseHakiKind,
   parseNameQuery,
@@ -65,6 +67,7 @@ async function fetchCharacters(
   haki: HakiKind | undefined,
   debutArc: ReturnType<typeof parseDebutArc>,
   race: string | undefined,
+  canon: CanonFilter | undefined,
 ): Promise<
   { ok: true; data: ApiCharacter[]; count: number | null } | { ok: false }
 > {
@@ -77,6 +80,7 @@ async function fetchCharacters(
       haki,
       debutArc,
       race,
+      canon,
       portraitsFirst: true,
     });
     return { ok: true, data: data as ApiCharacter[], count };
@@ -96,6 +100,7 @@ export default async function CharactersPage({
     haki?: string;
     debutArc?: string;
     race?: string;
+    canon?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -107,6 +112,7 @@ export default async function CharactersPage({
   const haki = parseHakiKind(sp.haki);
   const debutArc = parseDebutArc(sp.debutArc);
   const race = parseRaceSlug(sp.race);
+  const canon = parseCanon(sp.canon);
   const debutArcParam = debutArc
     ? "id" in debutArc
       ? debutArc.id
@@ -114,7 +120,7 @@ export default async function CharactersPage({
     : undefined;
 
   const [result, debutArcRow, raceRow] = await Promise.all([
-    fetchCharacters(page, limit, q, ageBand, haki, debutArc, race),
+    fetchCharacters(page, limit, q, ageBand, haki, debutArc, race, canon),
     debutArc ? getRelease("arcs", debutArc).catch(() => null) : null,
     race ? getRace({ slug: race }).catch(() => null) : null,
   ]);
@@ -129,6 +135,7 @@ export default async function CharactersPage({
     haki,
     debutArc: debutArcParam,
     race,
+    canon,
   });
 
   const firstPageHref = buildCharactersListHref({
@@ -137,6 +144,7 @@ export default async function CharactersPage({
     q,
     ageBand,
     haki,
+    canon,
   });
 
   return (
@@ -166,6 +174,7 @@ export default async function CharactersPage({
 
         <CharactersCatalogToolbar
           ageBand={ageBand}
+          canon={canon}
           debutArc={debutArcParam}
           haki={haki}
           limit={limit}
@@ -196,6 +205,7 @@ export default async function CharactersPage({
                 ageBand,
                 haki,
                 debutArc: debutArcParam,
+                canon,
               })}
             >
               Clear
@@ -219,6 +229,7 @@ export default async function CharactersPage({
                 q,
                 ageBand,
                 haki,
+                canon,
               })}
             >
               Clear
@@ -312,6 +323,7 @@ export default async function CharactersPage({
             <div className="mt-10">
               <CharactersPagination
                 ageBand={ageBand}
+                canon={canon}
                 debutArc={debutArcParam}
                 haki={haki}
                 race={race}

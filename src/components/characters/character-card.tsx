@@ -24,6 +24,8 @@ export type ApiCharacter = {
   birthday: unknown;
   created_at: string;
   image_url: string | null;
+  /** `false` for movie, filler, game, novel and stage-show characters. */
+  canon?: boolean;
   bounties?: ApiBounty[] | null;
 };
 
@@ -86,6 +88,7 @@ export function CharacterCard({
           imageUrl={character.image_url}
           name={title}
           nameJp={japaneseName(character.name)}
+          nonCanon={character.canon === false}
           priority={priority}
           status={character.status}
         />

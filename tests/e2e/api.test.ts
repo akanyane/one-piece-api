@@ -359,6 +359,32 @@ describe.skipIf(!BASE)(`API contract against ${BASE}`, () => {
     });
   });
 
+  describe("canon", () => {
+    it("lists canon only by default; canon=false and canon=all widen it", async () => {
+      const count = async (qs: string) =>
+        Number(
+          (await get(`/api/characters?limit=1${qs}`)).res.headers.get(
+            "x-total-count",
+          ),
+        );
+      const canon = await count("");
+      const nonCanon = await count("&canon=false");
+      expect(canon).toBe(await count("&canon=true"));
+      expect(nonCanon).toBeGreaterThan(0);
+      expect(await count("&canon=all")).toBe(canon + nonCanon);
+
+      const def = (await get("/api/characters?limit=50")).body as Item[];
+      for (const c of def) expect(c.canon).toBe(true);
+      const non = (await get("/api/characters?limit=50&canon=false"))
+        .body as Item[];
+      for (const c of non) {
+        expect(c.canon).toBe(false);
+        expect(c.first_chapter).toBeNull();
+      }
+      expect((await get("/api/characters?canon=maybe")).res.status).toBe(400);
+    });
+  });
+
   describe("races", () => {
     it("are sorted by member count and ?race= matches memberCount", async () => {
       const { body } = await get("/api/races?limit=100");
