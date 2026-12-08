@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.33.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.32.0...one-piece-api-v0.33.0) (2026-12-08)
+
+
+### Features
+
+* **characters:** filter non-canon characters by source ([7e8259e](https://github.com/akanyane/one-piece-api/commit/7e8259ea1fd3a801b4ba196140273c1572a68c36))
+* **characters:** filter non-canon characters by source ([9fd4322](https://github.com/akanyane/one-piece-api/commit/9fd4322ca4544b0f9802e5fe4081c4ef297fc840))
+
 ## [0.32.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.31.1...one-piece-api-v0.32.0) (2026-12-08)
 
 
