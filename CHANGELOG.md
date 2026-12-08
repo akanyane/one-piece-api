@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.34.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.34.0...one-piece-api-v0.34.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **api:** redirect cache-busted URLs instead of rewriting ([2f36bf0](https://github.com/akanyane/one-piece-api/commit/2f36bf01e7613ad71f9b8912346d6ac2a83bcc0f))
+* **api:** serve cache-busted URLs from the CDN cache ([ae5a03d](https://github.com/akanyane/one-piece-api/commit/ae5a03defbe6bb54e7a133fbfc7f5baeee3d6e7b))
+* **api:** serve cache-busted URLs from the CDN cache ([de4be65](https://github.com/akanyane/one-piece-api/commit/de4be65368d1e3dd9b543c7e9b7c029edd306050))
+
 ## [0.34.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.33.0...one-piece-api-v0.34.0) (2026-12-08)
 
 
