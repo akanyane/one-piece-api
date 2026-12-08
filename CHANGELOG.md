@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.35.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.34.1...one-piece-api-v0.35.0) (2026-12-08)
+
+
+### Features
+
+* **home:** add an opt-in "Built on the Grand Line" showcase ([6078681](https://github.com/akanyane/one-piece-api/commit/6078681aa0dd686a4d267c6201c565c5a442cac5))
+* **home:** add an opt-in "Built on the Grand Line" showcase ([26b26bd](https://github.com/akanyane/one-piece-api/commit/26b26bd92e577177e461b0b96b475894133bfaba))
+
 ## [0.34.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.34.0...one-piece-api-v0.34.1) (2026-12-08)
 
 
