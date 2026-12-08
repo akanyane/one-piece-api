@@ -1247,7 +1247,7 @@ async function fetchCharacterProfile(id: string) {
   const { data, error } = await supabase
     .from("characters")
     .select(
-      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade)), character_haki(haki), character_races(races(slug, name, kind))",
+      "*, bounties(*), character_affiliations(is_active, affiliations(id, name)), character_devil_fruits(is_active, devil_fruits(id, name, type, sub_type, image_url)), character_weapons(is_active, weapons(id, name, category, type, grade, image_url)), character_haki(haki), character_races(races(slug, name, kind))",
     )
     .eq("id", id)
     .maybeSingle();

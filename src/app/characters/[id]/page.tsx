@@ -39,6 +39,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  AppraisalPhoto,
   CATEGORY_SEAL,
   GRADE_SEAL,
   Hanko,
@@ -633,7 +634,7 @@ export default async function CharacterDetailPage({
                                     alt={fruitName}
                                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                                     fill
-                                    sizes="80px"
+                                    sizes="64px"
                                     src={fruit.image_url}
                                   />
                                 ) : null}
@@ -696,7 +697,7 @@ export default async function CharacterDetailPage({
                                   ] ?? "武")
                             }
                           />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="font-wanted truncate text-lg leading-tight uppercase">
                               {displayCharacterName(w.name)}
                             </p>
@@ -706,6 +707,14 @@ export default async function CharacterDetailPage({
                               {w.isActive ? "" : " · former"}
                             </p>
                           </div>
+                          {w.image_url ? (
+                            <AppraisalPhoto
+                              alt=""
+                              className="h-12 w-16 rotate-[2deg]"
+                              sizes="64px"
+                              src={w.image_url}
+                            />
+                          ) : null}
                         </Link>
                       </li>
                     ))}

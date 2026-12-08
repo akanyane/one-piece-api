@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { Glare, Pinned } from "@/components/releases/release-cards";
@@ -20,6 +21,7 @@ export type WeaponRow = {
   meaning: string | null;
   first_chapter: number | null;
   first_episode: number | null;
+  image_url: string | null;
   owners: WeaponOwner[];
 };
 
@@ -148,6 +150,56 @@ function Silhouette({ category }: { category: WeaponRow["category"] }) {
   );
 }
 
+/**
+ * The appraiser's photograph, pasted on the certificate with paper photo
+ * corners. Anime stills, so they're cropped to one frame and warmed to sit on
+ * the washi; the warmth lifts on hover.
+ */
+export function AppraisalPhoto({
+  src,
+  alt,
+  sizes,
+  className,
+}: {
+  src: string;
+  alt: string;
+  sizes: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "appraisal-photo relative shrink-0 bg-[#fdfaf2] p-[5px] pb-[7px]",
+        className,
+      )}
+    >
+      <div className="relative size-full overflow-hidden bg-[#1f1a16]/10">
+        <Image
+          alt={alt}
+          className="object-cover sepia-[0.28] saturate-[0.85] transition-[filter,scale] duration-500 ease-out group-hover:scale-[1.04] group-hover:sepia-0 group-hover:saturate-100"
+          fill
+          sizes={sizes}
+          src={src}
+        />
+      </div>
+      {(
+        [
+          "top-0 left-0",
+          "top-0 right-0 rotate-90",
+          "bottom-0 right-0 rotate-180",
+          "bottom-0 left-0 -rotate-90",
+        ] as const
+      ).map((pos) => (
+        <span
+          aria-hidden
+          className={cn("photo-corner absolute size-3.5", pos)}
+          key={pos}
+        />
+      ))}
+    </div>
+  );
+}
+
 function OwnerLink({ owner }: { owner: WeaponOwner }) {
   return (
     <Link
@@ -175,6 +227,14 @@ export function WeaponCertificate({
   return (
     <Pinned index={index} tilt={6}>
       <article className="origami relative flex h-full flex-col gap-3 p-5 [container-type:inline-size]">
+        {weapon.image_url ? (
+          <AppraisalPhoto
+            alt={weapon.name.en ?? "Weapon"}
+            className="aspect-[16/9] w-full -rotate-[0.8deg]"
+            sizes="(min-width: 1280px) 340px, (min-width: 640px) 45vw, 90vw"
+            src={weapon.image_url}
+          />
+        ) : null}
         <div className="relative flex min-w-0 flex-1 gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <p className="font-mono text-[0.55rem] tracking-[0.26em] text-[#a3261d] uppercase">
@@ -192,9 +252,11 @@ export function WeaponCertificate({
             {weapon.meaning ? (
               <p className="text-xs text-[#1f1a16]/75">“{weapon.meaning}”</p>
             ) : null}
-            <div className="mt-auto pt-2">
-              <Silhouette category={weapon.category} />
-            </div>
+            {weapon.image_url ? null : (
+              <div className="mt-auto pt-2">
+                <Silhouette category={weapon.category} />
+              </div>
+            )}
           </div>
           <div className="flex shrink-0 flex-col items-center gap-2.5 pt-0.5">
             {weapon.name.jp ? (
