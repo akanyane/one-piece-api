@@ -223,7 +223,7 @@ describe("proxy tracking", () => {
 });
 
 describe("proxy cache-buster params", () => {
-  it("rewrites to the URL without them, keeping the real params", () => {
+  it("redirects to the URL without them, keeping the real params", () => {
     const { event } = fakeEvent();
     const res = proxy(
       request(
@@ -231,7 +231,8 @@ describe("proxy cache-buster params", () => {
       ),
       event,
     );
-    expect(res.headers.get("x-middleware-rewrite")).toBe(
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(
       "https://www.onepieceapi.com/api/characters?q=luffy&limit=5",
     );
     expect(res.headers.get("x-middleware-next")).toBeNull();
@@ -244,12 +245,12 @@ describe("proxy cache-buster params", () => {
     expect(rpcBody().p_params).toContainEqual({ param: "other", value: "_" });
   });
 
-  it("rewrites even when tracking is off", () => {
+  it("redirects even when tracking is off", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     const { event, count } = fakeEvent();
     const res = proxy(request("/api/arcs?utm_campaign=launch"), event);
     expect(count()).toBe(0);
-    expect(res.headers.get("x-middleware-rewrite")).toBe(
+    expect(res.headers.get("location")).toBe(
       "https://www.onepieceapi.com/api/arcs",
     );
   });
@@ -258,7 +259,7 @@ describe("proxy cache-buster params", () => {
     const { event } = fakeEvent();
     const res = proxy(request("/api/characters?q=_&utm=1&cbx=2"), event);
     expect(res.headers.get("x-middleware-next")).toBe("1");
-    expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(res.headers.get("location")).toBeNull();
     expect(
       withoutCacheBusters(new URL("https://x.dev/api/ships?page=2")),
     ).toBeNull();

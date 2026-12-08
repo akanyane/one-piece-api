@@ -50,11 +50,12 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
     );
   }
   // Cache-busters (jQuery's `_=<timestamp>`, `cb`) and campaign tags make
-  // every URL unique, so the CDN never serves them from cache. Serve the clean
-  // URL instead: the routes ignore these params anyway. Tracking above still
-  // sees the original query string.
+  // every URL unique, so the CDN never serves them from cache. Vercel keys its
+  // cache on the URL the client asked for, so a rewrite doesn't help: send the
+  // client to the clean URL, which is served from cache. The routes ignore
+  // these params anyway. Tracking above still sees the original query string.
   const clean = withoutCacheBusters(request.nextUrl);
-  return clean ? NextResponse.rewrite(clean) : NextResponse.next();
+  return clean ? NextResponse.redirect(clean, 308) : NextResponse.next();
 }
 
 export const config = {
