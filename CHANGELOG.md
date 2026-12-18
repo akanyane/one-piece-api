@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.37.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.36.1...one-piece-api-v0.37.0) (2026-12-18)
+
+
+### Features
+
+* **site:** add a Japanese vocabulary page ([9bcec8f](https://github.com/akanyane/one-piece-api/commit/9bcec8f91d890d2683433f123ccd9428f0d9ecfd))
+* **site:** add a Japanese vocabulary page ([29727dc](https://github.com/akanyane/one-piece-api/commit/29727dcfbc7c9ae8e60c97b38084953e098f7c1d))
+
 ## [0.36.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.36.0...one-piece-api-v0.36.1) (2026-12-18)
 
 
