@@ -172,6 +172,7 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
     params: [
       ...PAGINATION_PARAMS,
       { name: "q", placeholder: "nika", hint: "name search" },
+      { name: "canon", placeholder: "all", hint: "true, false or all" },
     ],
     fields: [...DEVIL_FRUIT_FIELDS, ...DEVIL_FRUIT_RELATION_FIELDS],
   },

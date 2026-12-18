@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { GET } from "@/app/api/characters/route";
+import { GET as getDevilFruits } from "@/app/api/devil-fruits/route";
 import {
   buildCharactersListHref,
   CHARACTER_SOURCES,
@@ -195,5 +196,33 @@ describe("site catalog: source in the URL", () => {
         ...opts,
       }),
     ).toBe(href);
+  });
+});
+
+describe("GET /api/devil-fruits?canon=", () => {
+  it.each([
+    [{}, [["canon", true]]],
+    [{ canon: "true" }, [["canon", true]]],
+    [{ canon: " FALSE " }, [["canon", false]]],
+    [{ canon: "all" }, []],
+    [{ canon: "" }, [["canon", true]]],
+  ])("%j filters with %j", async (params, eq) => {
+    respond(() => ({ data: [], count: 0 }));
+    const res = await getDevilFruits(
+      new Request(apiUrl("/api/devil-fruits", params)),
+    );
+    expect(res.status).toBe(200);
+    expect(calls(recorded[0], "eq")).toEqual(eq);
+  });
+
+  it("400 for an invalid value without querying", async () => {
+    const res = await getDevilFruits(
+      new Request(apiUrl("/api/devil-fruits", { canon: "yes" })),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: "Invalid canon: use true, false or all",
+    });
+    expect(recorded).toHaveLength(0);
   });
 });

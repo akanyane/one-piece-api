@@ -386,11 +386,22 @@ export const openApiSpec = {
       operationId: "listDevilFruits",
       summary: "List devil fruits",
       description:
-        "Devil fruits, newest first, each with the characters who ate it (`users`). Search by name or Zoan model with `q`.",
+        "Devil fruits, newest first, each with the characters who ate it (`users`). Search by name or Zoan model with `q`. Canon fruits only unless `canon=false` or `canon=all`. An invalid `canon` answers 400.",
       tag: "Devil Fruits",
       schema: "DevilFruit",
       extraParams: [
         searchParam("Filter by fruit name or Zoan model name.", "nika"),
+        {
+          name: "canon",
+          in: "query",
+          description:
+            "`true` (default): canon fruits only. `false`: only non-canon ones (movies, anime-only filler). `all`: both.",
+          schema: {
+            type: "string",
+            enum: ["true", "false", "all"],
+            default: "true",
+          },
+        },
       ],
     }),
     "/api/races": listOperation({
@@ -1067,6 +1078,11 @@ export const openApiSpec = {
           }),
           sub_type: nullable("string", { example: "Mythical" }),
           image_url: nullable("string", { format: "uri" }),
+          canon: {
+            type: "boolean",
+            description:
+              "`false` for fruits from movies or anime-only filler (e.g. the Uta Uta no Mi).",
+          },
           users: {
             type: "array",
             description:

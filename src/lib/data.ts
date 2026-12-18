@@ -4,6 +4,7 @@ import { clampLimit, clampOffset, clampPage } from "@/lib/api-params";
 import type { BountySort } from "@/lib/bounties-catalog-url";
 import type {
   AgeBand,
+  CanonFilter,
   CharacterFilters,
   CharacterSource,
 } from "@/lib/characters-catalog-url";
@@ -429,6 +430,8 @@ export type GetDevilFruitsParams = {
   q?: string;
   /** Site catalog only: fruits with their own art before generic stand-ins. */
   artFirst?: boolean;
+  /** Omitted or `true`: canon fruits only; `false`: non-canon only; `all`: both. */
+  canon?: CanonFilter;
 };
 
 async function fetchDevilFruits(params: GetDevilFruitsParams) {
@@ -444,6 +447,8 @@ async function fetchDevilFruits(params: GetDevilFruitsParams) {
     query = query.order("created_at", { ascending: false }).order("id", BY_ID);
     // Zoan models are searchable too, e.g. "nika" finds Hito Hito no Mi, Model: Nika.
     if (params.q) query = query.or(nameFilter(params.q, ["name", "model"]));
+    const canon = params.canon ?? true;
+    if (canon !== "all") query = query.eq("canon", canon);
     return query;
   };
 

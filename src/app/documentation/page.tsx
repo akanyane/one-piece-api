@@ -681,12 +681,17 @@ export default function DocumentationPage() {
               <EndpointCode>?page=</EndpointCode> /{" "}
               <EndpointCode>?limit=</EndpointCode>, and{" "}
               <EndpointCode>?q=</EndpointCode> to search by name or Zoan model
-              (e.g. <InlineCode>nika</InlineCode>).
+              (e.g. <InlineCode>nika</InlineCode>).{" "}
+              <EndpointCode>?canon=</EndpointCode> <InlineCode>true</InlineCode>{" "}
+              (the default), <InlineCode>false</InlineCode> or{" "}
+              <InlineCode>all</InlineCode>: lists show canon fruits only unless
+              you ask for the non-canon ones (movies, anime-only filler).
             </p>
             <p>
               <strong className="text-foreground">Detail:</strong>{" "}
               <EndpointCode>{"GET /api/devil-fruits/{id}"}</EndpointCode>{" "}
-              returns one object (same fields), or <InlineCode>404</InlineCode>.
+              returns one object (same fields, canon or not), or{" "}
+              <InlineCode>404</InlineCode>.
             </p>
             <p>
               <strong className="text-foreground">Response:</strong> a JSON

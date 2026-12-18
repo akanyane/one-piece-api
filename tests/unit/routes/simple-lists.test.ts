@@ -24,6 +24,8 @@ const ENDPOINTS = [
     select: DEVIL_FRUIT_SELECT,
     // Each fruit lists who ate it.
     extra: { users: [] },
+    // Canon fruits only by default (see canon.test.ts).
+    defaultFilters: ["eq"],
   },
   {
     path: "/api/ships",
@@ -32,6 +34,7 @@ const ENDPOINTS = [
     searchColumns: ["name"],
     select: "*",
     extra: {},
+    defaultFilters: [],
   },
   {
     path: "/api/islands",
@@ -40,6 +43,7 @@ const ENDPOINTS = [
     searchColumns: ["name"],
     select: "*",
     extra: {},
+    defaultFilters: [],
   },
 ] as const;
 
@@ -52,7 +56,7 @@ beforeEach(() => {
 
 describe.each(ENDPOINTS)(
   "GET $path",
-  ({ path, table, GET, searchColumns, select, extra }) => {
+  ({ path, table, GET, searchColumns, select, extra, defaultFilters }) => {
     const cases = combinations({
       page: PAGE_CASES,
       limit: LIMIT_CASES,
@@ -112,6 +116,7 @@ describe.each(ENDPOINTS)(
         "select",
         "order",
         "order",
+        ...defaultFilters,
         "range",
       ]);
     });

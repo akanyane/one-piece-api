@@ -383,6 +383,7 @@ export type Database = {
       devil_fruits: {
         Row: {
           art_rank: number
+          canon: boolean
           created_at: string
           id: string
           image_url: string | null
@@ -392,6 +393,7 @@ export type Database = {
           type: string | null
         }
         Insert: {
+          canon?: boolean
           created_at?: string
           id?: string
           image_url?: string | null
@@ -401,6 +403,7 @@ export type Database = {
           type?: string | null
         }
         Update: {
+          canon?: boolean
           created_at?: string
           id?: string
           image_url?: string | null
