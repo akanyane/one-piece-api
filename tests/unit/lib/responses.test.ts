@@ -16,6 +16,11 @@ describe("apiJson", () => {
     expect(res.headers.get("cache-control")).toBe(
       "public, s-maxage=60, stale-while-revalidate=300",
     );
+    // A day on Vercel's CDN, emptied by /internal/revalidate via the tag.
+    expect(res.headers.get("vercel-cdn-cache-control")).toBe(
+      "public, max-age=86400, stale-while-revalidate=604800",
+    );
+    expect(res.headers.get("vercel-cache-tag")).toBe("api");
     expect(await res.json()).toEqual({ ok: true });
   });
 });

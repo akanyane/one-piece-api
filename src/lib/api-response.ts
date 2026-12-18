@@ -1,13 +1,30 @@
 import { NextResponse } from "next/server";
 
-/** Matches the revalidate window used by the cached data functions in `lib/data.ts`. */
+/** Browsers and other shared caches: the data layer's 60s revalidate window. */
 const CACHE_CONTROL = "public, s-maxage=60, stale-while-revalidate=300";
+
+/**
+ * Vercel's CDN only (it strips this header): a day, then refreshed in the
+ * background. Data changes only through the sync scripts and direct DB edits,
+ * which all end with `/internal/revalidate`; that empties these entries at
+ * once through {@link API_CACHE_TAG}, and every deployment starts a fresh cache.
+ */
+const CDN_CACHE_CONTROL =
+  "public, max-age=86400, stale-while-revalidate=604800";
+
+/** CDN cache tag on every API response, purged by `/internal/revalidate`. */
+export const API_CACHE_TAG = "api";
 
 /** JSON response for public API routes, with CDN/browser caching headers attached. */
 export function apiJson<T>(data: T, init?: ResponseInit): NextResponse {
   return NextResponse.json(data, {
     ...init,
-    headers: { ...init?.headers, "Cache-Control": CACHE_CONTROL },
+    headers: {
+      ...init?.headers,
+      "Cache-Control": CACHE_CONTROL,
+      "Vercel-CDN-Cache-Control": CDN_CACHE_CONTROL,
+      "Vercel-Cache-Tag": API_CACHE_TAG,
+    },
   });
 }
 
