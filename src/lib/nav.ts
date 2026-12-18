@@ -6,6 +6,7 @@ import {
   Coins,
   Dna,
   Flag,
+  Languages,
   Library,
   type LucideIcon,
   MapPin,
@@ -113,6 +114,16 @@ export const STORY_NAV: NavItem[] = [
   },
 ];
 
+/** Site-only extras: no API resource behind them, so no count on the homepage. */
+export const EXTRA_NAV: NavItem[] = [
+  {
+    href: "/japanese",
+    label: "Japanese",
+    icon: Languages,
+    blurb: "Learn the series' vocabulary, carved in Poneglyph stone.",
+  },
+];
+
 /** Catalog sections — one per API resource with a browsable page. */
 export const CATALOG_NAV: NavItem[] = [...WORLD_NAV, ...STORY_NAV];
 
@@ -135,6 +146,6 @@ export const DEV_NAV: NavItem[] = [
 /** Header dropdowns, mobile sheet and footer columns, in order. */
 export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "World", items: WORLD_NAV },
-  { title: "Story", items: STORY_NAV },
+  { title: "Story", items: [...STORY_NAV, ...EXTRA_NAV] },
   { title: "Developers", items: DEV_NAV },
 ];
