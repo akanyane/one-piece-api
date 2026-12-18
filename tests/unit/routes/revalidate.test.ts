@@ -1,3 +1,4 @@
+import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { revalidateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,8 +15,13 @@ function post(query = "", auth: string | null = `Bearer ${SECRET}`) {
   return POST(new Request(`${URL_BASE}${query}`, { method: "POST", headers }));
 }
 
+vi.mock("@vercel/functions", () => ({
+  dangerouslyDeleteByTag: vi.fn(async () => {}),
+}));
+
 beforeEach(() => {
   vi.mocked(revalidateTag).mockClear();
+  vi.mocked(dangerouslyDeleteByTag).mockClear();
   vi.stubEnv("REVALIDATE_SECRET", SECRET);
 });
 
@@ -29,6 +35,13 @@ describe("POST /internal/revalidate", () => {
     expect(typeof body.now).toBe("number");
     expect(vi.mocked(revalidateTag).mock.calls).toEqual(
       CACHE_TAGS.map((t) => [t, { expire: 0 }]),
+    );
+    // Then the CDN's copies of every API response, after the data cache.
+    expect(vi.mocked(dangerouslyDeleteByTag).mock.calls).toEqual([["api"]]);
+    expect(
+      vi.mocked(dangerouslyDeleteByTag).mock.invocationCallOrder[0],
+    ).toBeGreaterThan(
+      vi.mocked(revalidateTag).mock.invocationCallOrder.at(-1) ?? 0,
     );
   });
 
@@ -54,6 +67,7 @@ describe("POST /internal/revalidate", () => {
       validTags: [...CACHE_TAGS],
     });
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(dangerouslyDeleteByTag).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -67,6 +81,7 @@ describe("POST /internal/revalidate", () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "Unauthorized" });
     expect(revalidateTag).not.toHaveBeenCalled();
+    expect(dangerouslyDeleteByTag).not.toHaveBeenCalled();
   });
 
   it("answers 503 when no secret is configured", async () => {

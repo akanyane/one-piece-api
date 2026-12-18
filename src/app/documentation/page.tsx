@@ -359,13 +359,13 @@ export default function DocumentationPage() {
               </li>
               <li>
                 <strong className="text-foreground">Caching:</strong> the CDN
-                serves a cached copy of each response for up to 60s, then
-                revalidates it in the background (the response you receive says{" "}
-                <InlineCode>Cache-Control: public</InlineCode>, and{" "}
+                keeps a copy of each response until the dataset changes, and
+                every dataset update clears it (
                 <InlineCode>X-Vercel-Cache</InlineCode> shows{" "}
                 <InlineCode>HIT</InlineCode> or <InlineCode>MISS</InlineCode>).
-                Expect near-instant responses, and data that can lag a fresh
-                write by up to a minute.
+                Expect near-instant responses. Browsers and other caches may
+                keep a copy for up to 60s (
+                <InlineCode>Cache-Control: public, s-maxage=60</InlineCode>).
               </li>
               <li>
                 <strong className="text-foreground">Rate limit:</strong> 3,000

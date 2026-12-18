@@ -128,7 +128,7 @@ Every field is described in the [documentation](https://www.onepieceapi.com/docu
 - **Responses are plain JSON arrays**, or a single object for detail routes (`/api/{resource}/{id}`), with the same shape as a list item (affiliations also add `members`). Errors look like `{ "error": "Not found" }`: `400` for an id that isn't a UUID, `404` when it doesn't exist, `500` otherwise.
 - **Relations come embedded.** Each character has `devil_fruits` and `affiliations`, each devil fruit has `users`, and `/api/affiliations/{id}` has `members`. Every link has `is_active` (`false` = former user or member), and current ones come first.
 - **Names are localized objects.** `name.en`, `name.jp` and `name.romaji`. Any key may be missing.
-- **Responses are cached at the edge** for about a minute. The data only changes when the dataset is updated.
+- **Responses are cached at the edge** until the dataset changes: every dataset update clears the cache.
 - **Fair use: 3,000 requests per minute per IP.** Above that, requests get `429 Too Many Requests` until the minute resets. Paging through a whole resource at `limit=100` takes about 15 requests, so cache what you fetch instead of polling in a loop.
 - **Usage is counted anonymously**: endpoint, client type (browser, Node, Python…), country, calling site, which query params and item ids are requested, and a count of distinct callers per day. IPs and full user agents are never stored. Distinct callers are counted with a hash of the IP that changes every day and can't be reversed.
 - **Use the `www` host.** `onepieceapi.com` redirects to `www.onepieceapi.com`, and that redirect does not carry CORS headers.
@@ -177,14 +177,14 @@ Other scripts: `pnpm build`, `pnpm start`, `pnpm lint` and `pnpm typecheck`.
 
 ### Purging the cache after a data fix
 
-Responses are cached for 60 seconds, but after a quiet period the first request can still get the old cached copy while a fresh one loads in the background. After you edit rows directly in Supabase, purge the cache:
+The server keeps query results for 60 seconds and the CDN keeps API responses for up to a day, so after you edit rows directly in Supabase, purge the cache (the sync scripts already do this):
 
 ```bash
 pnpm revalidate                    # every resource
 pnpm revalidate islands            # or only some: characters, devil-fruits, bounties, ships, islands, affiliations, chapters, volumes, episodes, movies, arcs, weapons, haki, races
 ```
 
-This calls `POST /internal/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` (it targets production unless `API_BASE_URL` is set). Each cache entry is tagged with every table it reads, so purging `devil-fruits` also refreshes the characters that embed them. The CDN can keep serving its copy for up to another 60 seconds.
+This calls `POST /internal/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` (it targets production unless `API_BASE_URL` is set). Each cache entry is tagged with every table it reads, so purging `devil-fruits` also refreshes the characters that embed them. Every call also deletes the CDN's copies of all API responses (cache tag `api`), whatever tags you pass.
 
 ### Syncing chapters, volumes, episodes, movies and arcs
 

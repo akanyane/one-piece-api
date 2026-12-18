@@ -116,6 +116,10 @@ export async function expectListResponse(
   expect(res.headers.get("cache-control")).toBe(
     "public, s-maxage=60, stale-while-revalidate=300",
   );
+  expect(res.headers.get("vercel-cdn-cache-control")).toBe(
+    "public, max-age=86400, stale-while-revalidate=604800",
+  );
+  expect(res.headers.get("vercel-cache-tag")).toBe("api");
   expect(await res.json()).toEqual(body);
   expect(res.headers.get("x-total-count")).toBe(String(total));
 

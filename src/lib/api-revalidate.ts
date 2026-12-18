@@ -1,7 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
+import { API_CACHE_TAG } from "@/lib/api-response";
 import { CACHE_TAGS, type CacheTag } from "@/lib/data";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -39,11 +41,14 @@ export function parseTags(
 
 /**
  * Purge the server data cache right away, so the next request reads the
- * database instead of serving a stale entry once. For use after editing
- * data directly in Supabase. The CDN keeps its copy for up to its
- * `s-maxage` (60s) before it refreshes.
+ * database instead of serving a stale entry once, then the CDN's copies of
+ * every API response (one tag for all: list endpoints mix resources, and
+ * the traffic is small enough that refilling everything is cheap). For use
+ * after editing data directly in Supabase.
  */
-export function revalidateResponse(request: Request): NextResponse {
+export async function revalidateResponse(
+  request: Request,
+): Promise<NextResponse> {
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret) return json({ error: "Revalidation is not configured" }, 503);
   if (!isAuthorized(request.headers.get("authorization"), secret)) {
@@ -63,5 +68,8 @@ export function revalidateResponse(request: Request): NextResponse {
 
   // expire: 0 → no stale read; the next request is a blocking cache miss.
   for (const tag of parsed.tags) revalidateTag(tag, { expire: 0 });
+  // After the data cache, so a refill can't pick up the old data. A no-op
+  // outside Vercel.
+  await dangerouslyDeleteByTag(API_CACHE_TAG);
   return json({ revalidated: parsed.tags, now: Date.now() }, 200);
 }
