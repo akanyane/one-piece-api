@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.38.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.37.1...one-piece-api-v0.38.0) (2026-12-18)
+
+
+### Features
+
+* **api:** filter bounties by canon ([5a7218e](https://github.com/akanyane/one-piece-api/commit/5a7218eaf074fbb6433a96e459c7ded58cd623db))
+* **api:** filter bounties by canon ([d42c23d](https://github.com/akanyane/one-piece-api/commit/d42c23d3a026a7d65abd84ecd6c9e874028a40d8))
+
 ## [0.37.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.37.0...one-piece-api-v0.37.1) (2026-12-18)
 
 
