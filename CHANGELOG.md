@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.36.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.36.0...one-piece-api-v0.36.1) (2026-12-18)
+
+
+### Performance Improvements
+
+* **api:** keep API responses on the CDN until the data changes ([1df6761](https://github.com/akanyane/one-piece-api/commit/1df6761a4511e4a47c38384558635a641faccff0))
+* **api:** keep API responses on the CDN until the data changes ([5ba0518](https://github.com/akanyane/one-piece-api/commit/5ba05184f081a055950ec9997816692ff9a1b7f0))
+* enable Fluid Compute ([61027d8](https://github.com/akanyane/one-piece-api/commit/61027d834c9ce39544425107a0d4e836da876ac3))
+* enable Fluid Compute ([1e4514a](https://github.com/akanyane/one-piece-api/commit/1e4514a17a948508968588a8e1383f3191f5f0db))
+
 ## [0.36.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.35.0...one-piece-api-v0.36.0) (2026-12-18)
 
 
