@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.37.1](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.37.0...one-piece-api-v0.37.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** update semver to 6.3.2 for the ReDoS advisory ([3cb04a9](https://github.com/akanyane/one-piece-api/commit/3cb04a98388c275c914a7322a85a9d2038b41a66))
+* **deps:** update semver to 6.3.2 for the ReDoS advisory ([d72218b](https://github.com/akanyane/one-piece-api/commit/d72218b7b78ef0a5cc2d7c27011affccfae82aa7))
+
 ## [0.37.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.36.1...one-piece-api-v0.37.0) (2026-12-18)
 
 
