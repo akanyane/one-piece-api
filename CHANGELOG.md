@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.35.0...one-piece-api-v0.36.0) (2026-12-18)
+
+
+### Features
+
+* **api:** canon filter on /api/devil-fruits ([a211192](https://github.com/akanyane/one-piece-api/commit/a2111924049ec0cf209bf871230440f9e8fafd5a))
+* **api:** canon filter on /api/devil-fruits ([a01e441](https://github.com/akanyane/one-piece-api/commit/a01e44103ee957537697033d9ade4d4bb496a1ec))
+
 ## [0.35.0](https://github.com/akanyane/one-piece-api/compare/one-piece-api-v0.34.1...one-piece-api-v0.35.0) (2026-12-08)
 
 
