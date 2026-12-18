@@ -642,7 +642,9 @@ export default function DocumentationPage() {
               <InlineCode>is_active</InlineCode>. If omitted, no filter is
               applied (returns both active and inactive).{" "}
               <EndpointCode>?q=</EndpointCode> matches the bounty holder&apos;s
-              name.
+              name. Only bounties of canon characters are listed unless you pass{" "}
+              <EndpointCode>?canon=false</EndpointCode> or{" "}
+              <EndpointCode>?canon=all</EndpointCode>.
             </p>
             <p>
               <strong className="text-foreground">Sort:</strong>{" "}

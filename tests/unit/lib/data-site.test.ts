@@ -266,7 +266,10 @@ describe("getMostWanted", () => {
       { ...c("zoro"), amount: 2_000 },
     ]);
     const q = recorded[0];
-    expect(call(q, "eq")).toEqual(["is_active", true]);
+    expect(calls(q, "eq")).toEqual([
+      ["is_active", true],
+      ["characters.canon", true],
+    ]);
     expect(calls(q, "not")).toEqual([
       ["amount", "is", null],
       ["characters.image_url", "is", null],

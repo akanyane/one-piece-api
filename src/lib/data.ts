@@ -490,10 +490,13 @@ export type GetBountiesParams = {
   sort: BountySort;
   /** Matches the bounty holder's name. */
   q?: string;
+  /** By holder. Omitted or `true`: canon characters only; `false`: non-canon only; `all`: both. */
+  canon?: CanonFilter;
 };
 
 async function fetchBounties(params: GetBountiesParams) {
   const { from, to } = pageBounds(params);
+  const canon = params.canon ?? true;
 
   // Built twice: once for the page, once as a count-only query when the
   // page is past the end (see pageWithTotal).
@@ -505,21 +508,23 @@ async function fetchBounties(params: GetBountiesParams) {
           count: "exact",
           head,
         });
-    // Searching by name needs an inner join, so the filter on the embedded
-    // character drops non-matching bounties instead of nulling `characters`.
+    // Filtering by the holder needs an inner join, so that it drops the
+    // non-matching bounties instead of nulling `characters`.
     // Same row shape, so the cast only papers over the select-string typing.
-    let query = params.q
-      ? (supabase
-          .from("bounties")
-          .select("*, characters!inner(name, image_url, status)", {
-            count: "exact",
-            head,
-          })
-          .or(nameFilter(params.q), {
-            referencedTable: "characters",
-          }) as unknown as ReturnType<typeof plain>)
-      : plain();
+    let query =
+      params.q || canon !== "all"
+        ? (supabase
+            .from("bounties")
+            .select("*, characters!inner(name, image_url, status)", {
+              count: "exact",
+              head,
+            }) as unknown as ReturnType<typeof plain>)
+        : plain();
 
+    if (params.q) {
+      query = query.or(nameFilter(params.q), { referencedTable: "characters" });
+    }
+    if (canon !== "all") query = query.eq("characters.canon", canon);
     if (params.isActive !== undefined) {
       query = query.eq("is_active", params.isActive);
     }
@@ -1218,6 +1223,7 @@ async function fetchMostWanted(limit: number) {
     .from("bounties")
     .select("amount, characters!inner(id, name, image_url, status)")
     .eq("is_active", true)
+    .eq("characters.canon", true)
     .not("amount", "is", null)
     .not("characters.image_url", "is", null)
     .order("amount", { ascending: false })
@@ -1242,7 +1248,7 @@ async function fetchMostWanted(limit: number) {
   return out;
 }
 
-/** Highest active bounties with a portrait, one per character — the homepage marquee. */
+/** Highest active canon bounties with a portrait, one per character — the homepage marquee. */
 export const getMostWanted = unstable_cache(fetchMostWanted, ["most-wanted"], {
   revalidate: REVALIDATE_SECONDS,
   tags: ["bounties", "characters"],

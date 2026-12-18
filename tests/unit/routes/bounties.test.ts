@@ -85,25 +85,20 @@ describe("GET /api/bounties: every combination of page × limit × q × isActive
     expect(recorded, label(params)).toHaveLength(1);
     const query = recorded[0];
     expect(query.table).toBe("bounties");
-    if (expQ === undefined) {
-      expect(call(query, "select")).toEqual([
-        "*, characters(name, image_url, status)",
-        { count: "exact", head: false },
-      ]);
-      expect(calls(query, "or")).toEqual([]);
-    } else {
-      // Name search: inner join, filter on the embedded character.
-      expect(call(query, "select")).toEqual([
-        "*, characters!inner(name, image_url, status)",
-        { count: "exact", head: false },
-      ]);
-      expect(calls(query, "or")).toEqual([
-        [nameOr(expQ), { referencedTable: "characters" }],
-      ]);
-    }
-    expect(calls(query, "eq")).toEqual(
-      expActive === null ? [] : [["is_active", expActive]],
+    // Canon only by default: inner join, filter on the embedded character.
+    expect(call(query, "select")).toEqual([
+      "*, characters!inner(name, image_url, status)",
+      { count: "exact", head: false },
+    ]);
+    expect(calls(query, "or")).toEqual(
+      expQ === undefined
+        ? []
+        : [[nameOr(expQ), { referencedTable: "characters" }]],
     );
+    expect(calls(query, "eq")).toEqual([
+      ["characters.canon", true],
+      ...(expActive === null ? [] : [["is_active", expActive]]),
+    ]);
     expect(calls(query, "order")).toEqual(expOrder);
     expect(call(query, "range")).toEqual([
       (expPage - 1) * expLimit,
@@ -143,7 +138,10 @@ describe("GET /api/bounties: edge cases", () => {
     expect(calls(countQuery, "or")).toEqual([
       [nameOr("luffy"), { referencedTable: "characters" }],
     ]);
-    expect(calls(countQuery, "eq")).toEqual([["is_active", true]]);
+    expect(calls(countQuery, "eq")).toEqual([
+      ["characters.canon", true],
+      ["is_active", true],
+    ]);
     await expectListResponse(res, {
       requestUrl: url,
       page: 3,
