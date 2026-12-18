@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { displayCharacterName } from "@/lib/character-name";
-import { CATALOG_NAV, DEV_NAV } from "@/lib/nav";
+import { CATALOG_NAV, DEV_NAV, EXTRA_NAV } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 type Hit = {
@@ -77,7 +77,7 @@ export function SearchDialog({
     };
   }, [query]);
 
-  const sections = [...CATALOG_NAV, ...DEV_NAV].filter((s) =>
+  const sections = [...CATALOG_NAV, ...EXTRA_NAV, ...DEV_NAV].filter((s) =>
     s.label.toLowerCase().includes(query.trim().toLowerCase()),
   );
 

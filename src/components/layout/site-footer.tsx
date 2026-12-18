@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CopyButton } from "@/components/fx/copy-button";
 import { GithubIcon } from "@/components/icons/github";
 import { LogoMark } from "@/components/logo";
-import { DEV_NAV, REPO_URL, STORY_NAV, WORLD_NAV } from "@/lib/nav";
+import { DEV_NAV, EXTRA_NAV, REPO_URL, STORY_NAV, WORLD_NAV } from "@/lib/nav";
 import { SITE_URL } from "@/lib/site";
 import pkg from "../../../package.json";
 
@@ -92,7 +92,10 @@ export function SiteFooter() {
             title="World"
           />
           <FooterColumn
-            links={STORY_NAV.map(({ href, label }) => ({ href, label }))}
+            links={[...STORY_NAV, ...EXTRA_NAV].map(({ href, label }) => ({
+              href,
+              label,
+            }))}
             title="Story"
           />
           <FooterColumn
