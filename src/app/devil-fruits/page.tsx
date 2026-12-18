@@ -56,6 +56,8 @@ async function fetchDevilFruits(
       page,
       limit,
       artFirst: true,
+      // The catalog keeps showing every fruit; only the API defaults to canon.
+      canon: "all",
     });
     return { ok: true, data: data as ApiDevilFruitRow[], count };
   } catch {

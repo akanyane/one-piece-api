@@ -77,6 +77,11 @@ const DEVIL_FRUIT_FIELD_DEFS: FieldDef<keyof Tables<"devil_fruits">>[] = [
   { key: "type", type: "string | null", notes: "e.g. Paramecia, Zoan, Logia" },
   { key: "sub_type", type: "string | null" },
   { key: "image_url", type: "string | null" },
+  {
+    key: "canon",
+    type: "boolean",
+    notes: "false for movie and anime-only fruits",
+  },
 ];
 
 const SHIP_FIELD_DEFS: FieldDef<keyof Tables<"ships">>[] = [

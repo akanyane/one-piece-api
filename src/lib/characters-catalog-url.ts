@@ -59,6 +59,21 @@ export function parseCanon(
 }
 
 /**
+ * `canon` from a public API request (/api/characters, /api/devil-fruits):
+ * `true`, `false` or `all`, any case. Blank means absent (the endpoint's
+ * default, canon only); anything else is an error (a 400).
+ */
+export function parseCanonParam(
+  params: URLSearchParams,
+): CanonFilter | undefined | { error: string } {
+  const v = params.get("canon")?.trim().toLowerCase();
+  if (!v) return undefined;
+  if (v === "all") return "all";
+  if (v === "true" || v === "false") return v === "true";
+  return { error: "Invalid canon: use true, false or all" };
+}
+
+/**
  * Where a non-canon character comes from, in the order the site lists them.
  * Canon characters have no source.
  */
@@ -257,13 +272,9 @@ export function parseCharacterFilters(
     filters.race = race;
   }
 
-  const canon = get("canon")?.toLowerCase();
-  if (canon) {
-    if (canon !== "true" && canon !== "false" && canon !== "all") {
-      return { error: "Invalid canon: use true, false or all" };
-    }
-    filters.canon = canon === "all" ? "all" : canon === "true";
-  }
+  const canon = parseCanonParam(params);
+  if (typeof canon === "object") return canon;
+  if (canon !== undefined) filters.canon = canon;
 
   const source = get("source")?.toLowerCase();
   if (source) {
