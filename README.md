@@ -93,7 +93,8 @@ Some endpoints take extra filters:
 | `/api/characters` | `hasDevilFruit` | `true` (has a devil fruit now) or `false` |
 | `/api/characters` | `canon` | `true` (default: canon only), `false` (movies, anime-only filler, games, novels, stage shows) or `all` |
 | `/api/characters` | `source` | Non-canon characters from one source: `anime`, `movie`, `special`, `game`, `novel`, `stage`, `live-action` or `other` |
-| `/api/bounties` | `isActive` | `true` (current bounties only) or `false` (superseded only) |
+| `/api/bounties` | `isActive` | `true` (current bounties only) or `false` (superseded, revoked or void only) |
+| `/api/bounties` | `canon` | `true` (default: canon characters only), `false` (non-canon only) or `all` |
 | `/api/bounties` | `sort` | `newest` (default), `high`, `low` |
 
 Filters combine with AND, for example `/api/characters?affiliation={id}&status=alive&hasDevilFruit=true`. An invalid value answers `400` with a message, so a typo never quietly returns everything.

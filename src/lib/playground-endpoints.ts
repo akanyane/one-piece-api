@@ -189,6 +189,7 @@ export const PLAYGROUND_ENDPOINTS: PlaygroundEndpoint[] = [
       { name: "q", placeholder: "luffy", hint: "holder's name" },
       { name: "isActive", placeholder: "true", hint: "true or false" },
       { name: "sort", placeholder: "high", hint: "high, low or newest" },
+      { name: "canon", placeholder: "all", hint: "true, false or all" },
     ],
     fields: BOUNTY_FIELDS,
   },

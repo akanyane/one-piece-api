@@ -507,7 +507,7 @@ export const openApiSpec = {
       operationId: "listBounties",
       summary: "List bounties",
       description:
-        "Bounties with a summary of the character they belong to. A character can have several bounties; superseded ones have `is_active: false`.",
+        "Bounties with a summary of the character they belong to. A character can have several bounties; superseded, revoked or void ones have `is_active: false`. Bounties of canon characters only unless `canon=false` or `canon=all`. An invalid `canon` answers 400.",
       tag: "Bounties",
       schema: "Bounty",
       extraParams: [
@@ -516,7 +516,7 @@ export const openApiSpec = {
           name: "isActive",
           in: "query",
           description:
-            "`true` for current bounties only, `false` for superseded ones only. Omit for both.",
+            "`true` for current bounties only, `false` for superseded, revoked or void ones only. Omit for both.",
           schema: { type: "boolean" },
         },
         {
@@ -528,6 +528,17 @@ export const openApiSpec = {
             type: "string",
             enum: ["newest", "high", "low"],
             default: "newest",
+          },
+        },
+        {
+          name: "canon",
+          in: "query",
+          description:
+            "`true` (default): bounties of canon characters only. `false`: only of non-canon ones (movies, anime-only filler, games…). `all`: both.",
+          schema: {
+            type: "string",
+            enum: ["true", "false", "all"],
+            default: "true",
           },
         },
       ],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { GET as getBounties } from "@/app/api/bounties/route";
 import { GET } from "@/app/api/characters/route";
 import { GET as getDevilFruits } from "@/app/api/devil-fruits/route";
 import {
@@ -10,7 +11,7 @@ import {
   parseSource,
 } from "@/lib/characters-catalog-url";
 import { apiUrl } from "../../helpers/combos";
-import { calls, recorded, respond } from "../../helpers/supabase-mock";
+import { call, calls, recorded, respond } from "../../helpers/supabase-mock";
 
 describe("parseCharacterFilters: canon", () => {
   const parse = (qs: string) => parseCharacterFilters(new URLSearchParams(qs));
@@ -218,6 +219,36 @@ describe("GET /api/devil-fruits?canon=", () => {
   it("400 for an invalid value without querying", async () => {
     const res = await getDevilFruits(
       new Request(apiUrl("/api/devil-fruits", { canon: "yes" })),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: "Invalid canon: use true, false or all",
+    });
+    expect(recorded).toHaveLength(0);
+  });
+});
+
+describe("GET /api/bounties?canon=", () => {
+  const PLAIN = "*, characters(name, image_url, status)";
+  const INNER = "*, characters!inner(name, image_url, status)";
+
+  it.each([
+    [{}, INNER, [["characters.canon", true]]],
+    [{ canon: "true" }, INNER, [["characters.canon", true]]],
+    [{ canon: " FALSE " }, INNER, [["characters.canon", false]]],
+    [{ canon: "all" }, PLAIN, []],
+    [{ canon: "all", q: "gally" }, INNER, []],
+  ])("%j selects %s and filters with %j", async (params, select, eq) => {
+    respond(() => ({ data: [], count: 0 }));
+    const res = await getBounties(new Request(apiUrl("/api/bounties", params)));
+    expect(res.status).toBe(200);
+    expect(call(recorded[0], "select")[0]).toBe(select);
+    expect(calls(recorded[0], "eq")).toEqual(eq);
+  });
+
+  it("400 for an invalid value without querying", async () => {
+    const res = await getBounties(
+      new Request(apiUrl("/api/bounties", { canon: "yes" })),
     );
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
